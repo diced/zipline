@@ -158,6 +158,7 @@
     "unlock": "Continue",
     "receivedFilesTitle": "Received files",
     "noReceivedFiles": "No files have been uploaded yet.",
+    "downloadZipFailed": "Failed to download ZIP archive",
     "privacy": "This page accepts uploads only. It does not show any stored files or folders.",
     "privacyWithList": "This page only shows files uploaded to this request."
   }

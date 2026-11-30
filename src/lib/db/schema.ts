@@ -171,6 +171,7 @@ export const zipline = pgTable(
 
     httpWebhookOnUpload: text(),
     httpWebhookOnShorten: text(),
+    httpWebhookOnFileRequest: text(),
 
     discordWebhookUrl: text(),
     discordUsername: text(),
@@ -187,6 +188,12 @@ export const zipline = pgTable(
     discordOnShortenAvatarUrl: text(),
     discordOnShortenContent: text(),
     discordOnShortenEmbed: jsonb().$type<Json>(),
+
+    discordOnFileRequestWebhookUrl: text(),
+    discordOnFileRequestUsername: text(),
+    discordOnFileRequestAvatarUrl: text(),
+    discordOnFileRequestContent: text(),
+    discordOnFileRequestEmbed: jsonb().$type<Json>(),
 
     pwaEnabled: boolean().default(false).notNull(),
     pwaTitle: text().default('Zipline').notNull(),

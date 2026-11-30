@@ -27,7 +27,15 @@ import {
   Title,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { IconClock, IconFileArrowRight, IconLock, IconNote, IconUser } from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
+import {
+  IconClock,
+  IconFileArrowRight,
+  IconFileZip,
+  IconLock,
+  IconNote,
+  IconUser,
+} from '@tabler/icons-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data, Params, useLoaderData } from 'react-router-dom';
@@ -63,6 +71,7 @@ export function Component() {
   const [filesPage, setFilesPage] = useState(1);
   const [uploaderName, setUploaderName] = useState('');
   const [uploaderNote, setUploaderNote] = useState('');
+  const [downloadingZip, setDownloadingZip] = useState(false);
 
   const request = refreshedState?.id === initialRequest.id ? refreshedState.request : initialRequest;
   const token = tokenState?.id === initialRequest.id ? tokenState.token : undefined;
@@ -163,6 +172,41 @@ export function Component() {
     passwordForm.reset();
     if (request.showReceivedFiles) void refreshRequest(result.token);
   });
+
+  const handleDownloadZip = useCallback(async () => {
+    const exportUrl = `/api/file-request/${request.id}/export?route=${encodeURIComponent(request.route)}`;
+    if (!token) {
+      window.open(exportUrl, '_blank');
+      return;
+    }
+
+    setDownloadingZip(true);
+    try {
+      const res = await fetch(exportUrl, {
+        headers: { 'x-zipline-file-request-token': token },
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? t('public.downloadZipFailed'));
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${request.name}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      notifications.show({
+        message: error instanceof Error ? error.message : t('public.downloadZipFailed'),
+        color: 'red',
+      });
+    } finally {
+      setDownloadingZip(false);
+    }
+  }, [request.id, request.name, request.route, t, token]);
 
   const unlocked = !request.passwordProtected || !!token;
   const needsUnlock = !unlocked && (request.open || request.showReceivedFiles);
@@ -324,10 +368,23 @@ export function Component() {
           {request.showReceivedFiles && unlocked && (
             <Paper withBorder p={{ base: 'sm', sm: 'md' }}>
               <Group justify='space-between' mb='sm'>
-                <Text fw={700}>{t('public.receivedFilesTitle')}</Text>
-                <Badge variant='light' color='gray'>
-                  {receivedList.length}
-                </Badge>
+                <Group gap='xs'>
+                  <Text fw={700}>{t('public.receivedFilesTitle')}</Text>
+                  <Badge variant='light' color='gray'>
+                    {receivedList.length}
+                  </Badge>
+                </Group>
+                {receivedList.length > 0 && (
+                  <Button
+                    variant='outline'
+                    size='compact-sm'
+                    loading={downloadingZip}
+                    leftSection={<IconFileZip size='1rem' />}
+                    onClick={() => void handleDownloadZip()}
+                  >
+                    {t('downloadZip')}
+                  </Button>
+                )}
               </Group>
               {receivedList.length ? (
                 <>

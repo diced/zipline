@@ -138,14 +138,22 @@ export async function onUpload(
     fileRequest,
   }: { user: User; file: File; link: ParseValue['link']; fileRequest?: ParseValue['fileRequest'] },
 ) {
-  if (!config.discord?.onUpload) return logger.debug('no onUpload config, no webhook executed');
+  const hasFileRequestConfig =
+    Boolean(fileRequest) &&
+    Boolean(
+      config.discord?.onFileRequest?.webhookUrl ||
+      config.discord?.onFileRequest?.content ||
+      config.discord?.onFileRequest?.embed,
+    );
+  const targetConfig = hasFileRequestConfig ? config.discord?.onFileRequest : config.discord?.onUpload;
+  if (!targetConfig) return logger.debug('no onUpload config, no webhook executed');
 
-  const webhookUrl = config.discord?.onUpload?.webhookUrl || config.discord?.webhookUrl;
+  const webhookUrl = targetConfig.webhookUrl || config.discord?.webhookUrl;
   if (!webhookUrl) return logger.debug('no webhookUrl config, no webhook executed');
 
   const metrics = await parserMetrics(user.id);
 
-  const content = parseContent(config, config.discord?.onUpload, {
+  const content = parseContent(config, targetConfig, {
     user,
     file,
     link,
@@ -158,7 +166,7 @@ export async function onUpload(
   if (!response) return logger.debug('no response somehow, no webhook executed');
   logger.c('onUpload').debug('sending webhook', { response: JSON.stringify(response) });
 
-  const res = await fetch(content.webhookUrl!, {
+  const res = await fetch(webhookUrl, {
     method: 'POST',
     body: JSON.stringify(response),
     headers: {

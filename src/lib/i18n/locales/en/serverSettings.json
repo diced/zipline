@@ -134,6 +134,9 @@
     "onShorten": {
       "title": "On Shorten"
     },
+    "onFileRequest": {
+      "title": "On File Request"
+    },
     "notification": {
       "webhookUrl": {
         "label": "Webhook URL",
@@ -346,6 +349,10 @@
     "onShorten": {
       "label": "On Shorten",
       "description": "The URL to send a POST request to when a URL is shortened."
+    },
+    "onFileRequest": {
+      "label": "On File Request",
+      "description": "The URL to send a POST request to when a file is uploaded through a file request. Falls back to On Upload if left blank."
     }
   },
   "invites": {
