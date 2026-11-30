@@ -16,7 +16,7 @@ export type UploadHeadersOptions = {
   options: UploadOptionsStore['options'];
   ephemeral: UploadOptionsStore['ephemeral'];
   folder?: string;
-  fileRequest?: { id: string; token?: string };
+  fileRequest?: { id: string; token?: string; uploaderName?: string; uploaderNote?: string };
   partials?: number;
 };
 
@@ -101,6 +101,10 @@ export function applyUploadHeaders(
   if (fileRequest) {
     req.setRequestHeader('x-zipline-file-request', fileRequest.id);
     if (fileRequest.token) req.setRequestHeader('x-zipline-file-request-token', fileRequest.token);
+    if (fileRequest.uploaderName)
+      req.setRequestHeader('x-zipline-uploader-name', encodeURIComponent(fileRequest.uploaderName));
+    if (fileRequest.uploaderNote)
+      req.setRequestHeader('x-zipline-uploader-note', encodeURIComponent(fileRequest.uploaderNote));
   } else if (folder) {
     req.setRequestHeader('x-zipline-folder', folder);
   } else if (ephemeral.folderId) {

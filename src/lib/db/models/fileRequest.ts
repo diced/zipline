@@ -6,6 +6,7 @@ import { fileRequestAccepts, normalizeAllowedTypes } from '@/lib/fileRequestType
 import { and, count, desc, eq, getColumns, isNotNull, ne, or, sql, sum } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-orm/zod';
 import { z } from 'zod';
+import { fileSchema } from './file';
 
 export { fileRequestAccepts, normalizeAllowedTypes };
 
@@ -18,16 +19,6 @@ export const fileRequestSchema = fileRequestScalarSchema.extend({
   receivedFiles: z.number(),
   receivedBytes: z.number(),
   folderName: z.string().nullable(),
-});
-
-export const publicFileRequestFileSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  originalName: z.string().nullable(),
-  size: z.number(),
-  type: z.string(),
-  createdAt: z.date(),
-  url: z.string(),
 });
 
 export const publicFileRequestSchema = fileRequestSchema
@@ -43,13 +34,14 @@ export const publicFileRequestSchema = fileRequestSchema
     closeAtBytes: true,
     allowedTypes: true,
     showReceivedFiles: true,
+    allowUploaderInfo: true,
     passwordProtected: true,
     receivedFiles: true,
     receivedBytes: true,
   })
   .extend({
     open: z.boolean(),
-    files: z.array(publicFileRequestFileSchema).optional(),
+    files: z.array(fileSchema).optional(),
   });
 
 export type FileRequest = z.infer<typeof fileRequestSchema>;
@@ -120,6 +112,23 @@ export async function fileRequestIdentifierExists(
     .limit(1);
 
   return Boolean(existing);
+}
+
+export async function findOpenFolderFileRequest(folderId: string, client: DbClient = db) {
+  const candidates = await client
+    .select({
+      ...fileRequestColumns,
+      receivedFiles: count(files.id).mapWith(Number),
+      receivedBytes: sql<number>`coalesce(sum(${files.size}), 0)`.mapWith(Number),
+    })
+    .from(fileRequests)
+    .leftJoin(files, eq(files.fileRequestId, fileRequests.id))
+    .where(and(eq(fileRequests.folderId, folderId), eq(fileRequests.enabled, true)))
+    .groupBy(...Object.values(fileRequestColumns))
+    .orderBy(desc(fileRequests.createdAt));
+
+  const openRequest = candidates.find((request) => fileRequestIsOpen(request));
+  return openRequest ? `${openRequest.route}/${openRequest.vanity ?? openRequest.id}` : null;
 }
 
 export async function getFileRequestUploadContext(

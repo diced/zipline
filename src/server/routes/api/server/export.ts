@@ -198,7 +198,6 @@ export default typedPlugin(
               id: folder.id,
               name: folder.name,
               public: folder.public,
-              allowUploads: folder.allowUploads,
               userId: folder.userId,
               files: folder.files.map((file) => file.id),
               parentId: folder.parentId,

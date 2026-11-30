@@ -22,6 +22,7 @@ import {
   CopyButton,
   Divider,
   Group,
+  Image,
   InputBase,
   Modal,
   NumberInput,
@@ -59,12 +60,17 @@ import {
   IconKey,
   IconLink,
   IconPencil,
+  IconPlayerPause,
+  IconPlayerPlay,
   IconPlus,
+  IconQrcode,
   IconTextCaption,
   IconTrash,
 } from '@tabler/icons-react';
+import QRCode from 'qrcode';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import useSWR from 'swr';
 import { useShallow } from 'zustand/shallow';
 
@@ -81,6 +87,7 @@ type FormValues = {
   description: string;
   enabled: boolean;
   showReceivedFiles: boolean;
+  allowUploaderInfo: boolean;
   password: string;
   removePassword: boolean;
   expiresEnabled: boolean;
@@ -122,6 +129,7 @@ const initialValues: FormValues = {
   description: '',
   enabled: true,
   showReceivedFiles: false,
+  allowUploaderInfo: false,
   password: '',
   removePassword: false,
   expiresEnabled: false,
@@ -142,10 +150,14 @@ export default function DashboardFileRequests() {
   const { t } = useTranslation(['fileRequests', 'common']);
   const { data, error, isLoading, mutate } = useSWR<FileRequestList>('/api/user/file-requests');
   const { data: folders } = useFolders();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const preselectedFolderParam = searchParams.get('folder');
   const [editing, setEditing] = useState<FileRequest | null>(null);
   const [viewing, setViewing] = useState<FileRequest | null>(null);
+  const [qrTarget, setQrTarget] = useState<{ name: string; url: string; dataUrl: string } | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [filesPage, setFilesPage] = useState(1);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(() => !!preselectedFolderParam);
   const [now] = useState(() => new Date());
 
   const { data: viewingFiles, isLoading: viewingFilesLoading } = useSWR<Response['/api/user/files']>(
@@ -175,7 +187,10 @@ export default function DashboardFileRequests() {
   }, [folders]);
 
   const form = useForm<FormValues>({
-    initialValues,
+    initialValues: {
+      ...initialValues,
+      folderId: preselectedFolderParam,
+    },
     validate: {
       name: (value) => (value.trim() ? null : t('form.nameRequired')),
       route: (value) => (isValidFileRequestRoute(value) ? null : t('form.routeInvalid')),
@@ -204,12 +219,58 @@ export default function DashboardFileRequests() {
     },
   });
 
-  const openCreate = () => {
+  const closeModal = () => {
+    setModalOpen(false);
+    if (preselectedFolderParam) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete('folder');
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  };
+
+  const openCreate = (preselectedFolderId?: string | null) => {
+    const selectedFolder = preselectedFolderId
+      ? folderOptions.find((f) => f.id === preselectedFolderId)
+      : null;
     setEditing(null);
-    form.setValues(initialValues);
+    form.setValues({
+      ...initialValues,
+      folderId: preselectedFolderId ?? null,
+    });
     form.resetDirty();
-    setFolderSearch(t('form.rootFolder'));
+    setFolderSearch(selectedFolder?.path ?? t('form.rootFolder'));
     setModalOpen(true);
+  };
+
+  const openQr = async (request: FileRequest, url: string) => {
+    const dataUrl = await QRCode.toDataURL(url, { width: 280, margin: 2 });
+    setQrTarget({ name: request.name, url, dataUrl });
+  };
+
+  const toggleEnabled = async (request: FileRequest) => {
+    setTogglingId(request.id);
+    const { error: toggleError } = await fetchApi(`/api/user/file-requests/${request.id}`, 'PATCH', {
+      enabled: !request.enabled,
+    });
+    setTogglingId(null);
+    if (toggleError) {
+      notifications.show({
+        title: t('notifications.saveFailed'),
+        message: toggleError.error,
+        color: 'red',
+      });
+      return;
+    }
+    notifications.show({
+      message: t(request.enabled ? 'notifications.paused' : 'notifications.resumed'),
+      color: 'green',
+    });
+    await mutate();
   };
 
   const openEdit = (request: FileRequest) => {
@@ -224,6 +285,7 @@ export default function DashboardFileRequests() {
       description: request.description ?? '',
       enabled: request.enabled,
       showReceivedFiles: request.showReceivedFiles,
+      allowUploaderInfo: request.allowUploaderInfo,
       password: '',
       removePassword: false,
       expiresEnabled: request.expiresAt !== null,
@@ -252,6 +314,7 @@ export default function DashboardFileRequests() {
       description: values.description.trim() || null,
       enabled: values.enabled,
       showReceivedFiles: values.showReceivedFiles,
+      allowUploaderInfo: values.allowUploaderInfo,
       expiresAt: values.expiresEnabled ? (values.expiresAt?.toISOString() ?? null) : null,
       maxFiles: values.maxFilesEnabled && values.maxFiles !== '' ? Number(values.maxFiles) : null,
       maxBytes:
@@ -282,7 +345,7 @@ export default function DashboardFileRequests() {
       message: t(editing ? 'notifications.updated' : 'notifications.created'),
       color: 'green',
     });
-    setModalOpen(false);
+    closeModal();
     await mutate();
   });
 
@@ -373,7 +436,7 @@ export default function DashboardFileRequests() {
       <Modal
         centered
         opened={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={closeModal}
         title={editing ? t('form.editTitle') : t('form.createTitle')}
       >
         <form onSubmit={submit}>
@@ -624,6 +687,12 @@ export default function DashboardFileRequests() {
             />
 
             <Switch
+              label={t('form.allowUploaderInfo')}
+              description={t('form.allowUploaderInfoHelp')}
+              {...form.getInputProps('allowUploaderInfo', { type: 'checkbox' })}
+            />
+
+            <Switch
               label={t('form.enabled')}
               description={t('form.enabledHelp')}
               {...form.getInputProps('enabled', { type: 'checkbox' })}
@@ -644,6 +713,33 @@ export default function DashboardFileRequests() {
         </form>
       </Modal>
 
+      <Modal
+        opened={!!qrTarget}
+        onClose={() => setQrTarget(null)}
+        title={t('qrCodeTitle', { name: qrTarget?.name })}
+        centered
+      >
+        {qrTarget && (
+          <Stack align='center' gap='sm'>
+            <Image src={qrTarget.dataUrl} alt={qrTarget.name} w={240} h={240} radius='sm' />
+            <Text size='xs' c='dimmed' ta='center' style={{ wordBreak: 'break-all' }}>
+              {qrTarget.url}
+            </Text>
+            <CopyButton value={qrTarget.url}>
+              {({ copied, copy }) => (
+                <Button
+                  variant='outline'
+                  leftSection={copied ? <IconCheck size='1rem' /> : <IconClipboardCopy size='1rem' />}
+                  onClick={copy}
+                >
+                  {t(copied ? 'copied' : 'copy')}
+                </Button>
+              )}
+            </CopyButton>
+          </Stack>
+        )}
+      </Modal>
+
       <Group>
         <Title>{t('title')}</Title>
 
@@ -651,7 +747,7 @@ export default function DashboardFileRequests() {
           variant='outline'
           size='compact-sm'
           leftSection={<IconPlus size='1rem' />}
-          onClick={openCreate}
+          onClick={() => openCreate()}
         >
           {t('create')}
         </Button>
@@ -725,6 +821,26 @@ export default function DashboardFileRequests() {
                     )}
                   </div>
                   <Group gap={4} wrap='nowrap' onClick={(e) => e.stopPropagation()}>
+                    <Tooltip label={t(request.enabled ? 'pause' : 'resume')}>
+                      <ActionIcon
+                        variant='subtle'
+                        color={request.enabled ? 'yellow' : 'green'}
+                        loading={togglingId === request.id}
+                        onClick={() => void toggleEnabled(request)}
+                        aria-label={t(request.enabled ? 'pause' : 'resume')}
+                      >
+                        {request.enabled ? <IconPlayerPause size='1rem' /> : <IconPlayerPlay size='1rem' />}
+                      </ActionIcon>
+                    </Tooltip>
+                    <Tooltip label={t('qrCode')}>
+                      <ActionIcon
+                        variant='subtle'
+                        onClick={() => void openQr(request, url)}
+                        aria-label={t('qrCode')}
+                      >
+                        <IconQrcode size='1rem' />
+                      </ActionIcon>
+                    </Tooltip>
                     <Tooltip label={t('openLink')}>
                       <ActionIcon
                         component='a'
@@ -818,7 +934,7 @@ export default function DashboardFileRequests() {
           <Text c='dimmed' ta='center' maw={460}>
             {t('empty.description')}
           </Text>
-          <Button mt='sm' leftSection={<IconPlus size='1rem' />} onClick={openCreate}>
+          <Button mt='sm' leftSection={<IconPlus size='1rem' />} onClick={() => openCreate()}>
             {t('create')}
           </Button>
         </Stack>

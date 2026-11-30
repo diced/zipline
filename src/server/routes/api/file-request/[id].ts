@@ -1,8 +1,8 @@
 import { createAccessToken, verifyAccessToken } from '@/lib/accessToken';
 import { ApiError } from '@/lib/api/errors';
-import { config } from '@/lib/config';
 import { verifyPassword } from '@/lib/crypto';
 import { db } from '@/lib/db';
+import { fileColumns, filePasswordExtra, formatFiles } from '@/lib/db/models/file';
 import {
   fileRequestIsOpen,
   findFileRequestBySlug,
@@ -10,12 +10,9 @@ import {
   publicFileRequestSchema,
   type PublicFileRequest,
 } from '@/lib/db/models/fileRequest';
-import { files } from '@/lib/db/schema';
 import { normalizeFileRequestRoute } from '@/lib/fileRequestTypes';
 import { secondlyRatelimit } from '@/lib/ratelimits';
-import { formatRootUrl } from '@/lib/url';
 import typedPlugin from '@/server/typedPlugin';
-import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 export type ApiFileRequestResponse = (PublicFileRequest & { open: boolean }) | { token: string };
@@ -52,23 +49,15 @@ export default typedPlugin(
           (!request.passwordProtected || verifyAccessToken(accessToken, 'fileRequest', request.id));
 
         const receivedFilesList = canListFiles
-          ? (
-              await db
-                .select({
-                  id: files.id,
-                  name: files.name,
-                  originalName: files.originalName,
-                  size: files.size,
-                  type: files.type,
-                  createdAt: files.createdAt,
-                })
-                .from(files)
-                .where(and(eq(files.fileRequestId, request.id), eq(files.userId, row.userId)))
-                .orderBy(desc(files.createdAt))
-            ).map((file) => ({
-              ...file,
-              url: formatRootUrl(config.files.route, file.name),
-            }))
+          ? formatFiles(
+              await db.query.files.findMany({
+                columns: fileColumns,
+                extras: filePasswordExtra,
+                where: { fileRequestId: request.id, userId: row.userId },
+                orderBy: (file, { desc }) => desc(file.createdAt),
+                with: { thumbnail: { columns: { path: true } } },
+              }),
+            )
           : undefined;
 
         const { enabled: _enabled, folderId: _folderId, folderName: _folderName, ...publicRequest } = request;
@@ -97,7 +86,7 @@ export default typedPlugin(
         const request = await findFileRequestBySlug(req.params.id, route);
         if (!request) throw new ApiError(4012);
         const [summary] = await listFileRequests(request.userId, request.id);
-        if (!summary || !fileRequestIsOpen(summary)) throw new ApiError(1073);
+        if (!summary || (!fileRequestIsOpen(summary) && !summary.showReceivedFiles)) throw new ApiError(1073);
         if (!request.password || !(await verifyPassword(req.body.password, request.password)))
           throw new ApiError(3005);
 

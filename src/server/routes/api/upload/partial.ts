@@ -121,7 +121,7 @@ export default typedPlugin(
           if (!folder) throw new ApiError(4001);
 
           const ownsFolder = req.user ? folder.userId === req.user.id : false;
-          if (!ownsFolder && !folder.allowUploads) throw new ApiError(req.user ? 3011 : 3002);
+          if (!ownsFolder) throw new ApiError(req.user ? 3011 : 3002);
         }
 
         // use quota of folder owner for anonymous uploads
@@ -211,7 +211,13 @@ export default typedPlugin(
           if (options.discordPreviewMode) data.discordPreviewMode = options.discordPreviewMode;
           if (options.discordComponentEmbed) data.discordComponentEmbed = options.discordComponentEmbed;
           if (folder) data.folderId = folder.id;
-          if (fileRequest) data.fileRequestId = fileRequest.id;
+          if (fileRequest) {
+            data.fileRequestId = fileRequest.id;
+            if (fileRequest.allowUploaderInfo) {
+              if (options.fileRequest?.uploaderName) data.uploaderName = options.fileRequest.uploaderName;
+              if (options.fileRequest?.uploaderNote) data.uploaderNote = options.fileRequest.uploaderNote;
+            }
+          }
           if (options.addOriginalName) {
             const sanitizedOG = sanitizeFilename(options.partial.filename);
             if (!sanitizedOG) throw new ApiError(1008);

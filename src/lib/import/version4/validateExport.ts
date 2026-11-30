@@ -139,7 +139,7 @@ export const export4Schema = z.object({
         createdAt: z.string().refine((date) => !isNaN(Date.parse(date)), 'Invalid date'),
         name: z.string(),
         public: z.boolean(),
-        allowUploads: z.boolean(),
+        allowUploads: z.boolean().optional(),
         files: z.array(z.string()),
         userId: z.string(),
         parentId: z.string().nullish(),

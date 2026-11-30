@@ -1,6 +1,7 @@
 import { ApiError } from '@/lib/api/errors';
 import { db } from '@/lib/db';
 import { File, fileColumns, filePasswordExtra, fileSchema, formatFiles } from '@/lib/db/models/file';
+import { findOpenFolderFileRequest } from '@/lib/db/models/fileRequest';
 import { Folder, getPublicFolder, getPublicParentChain, publicFolderSchema } from '@/lib/db/models/folder';
 import { files } from '@/lib/db/schema';
 import { paginationQs } from '@/lib/validation';
@@ -9,7 +10,7 @@ import { eq } from 'drizzle-orm';
 import z from 'zod';
 
 export type ApiServerFolderResponse = {
-  folder: Partial<Folder>;
+  folder: Partial<Folder> & { uploadUrl?: string | null };
   page: File[];
   total: number;
   pages: number;
@@ -22,7 +23,7 @@ export default typedPlugin(
       PATH,
       {
         schema: {
-          description: 'Fetch a folder by ID/name. Behavior varies based on public and allowUploads flags.',
+          description: 'Fetch a public folder by ID/name, or resolve an active file request link for it.',
           params: z.object({
             id: z.string(),
           }),
@@ -50,16 +51,18 @@ export default typedPlugin(
         const folder = await getPublicFolder(id);
 
         if (!folder) throw new ApiError(9002);
-        if (!folder.public && !folder.allowUploads) throw new ApiError(9002);
+
+        const uploadUrl = await findOpenFolderFileRequest(folder.id);
+        if (!folder.public && !uploadUrl) throw new ApiError(9002);
 
         const { page, perpage, sortBy, order } = req.query;
-        if ((page === undefined && folder.allowUploads) || !folder.public) {
+        if ((page === undefined && uploadUrl) || !folder.public) {
           return res.send({
             folder: {
               id: folder.id,
               name: folder.name,
-              allowUploads: folder.allowUploads,
               public: folder.public,
+              uploadUrl,
             },
             page: [],
             total: 0,
@@ -87,7 +90,7 @@ export default typedPlugin(
         }
 
         return res.send({
-          folder,
+          folder: { ...folder, uploadUrl },
           page: folderFiles,
           total,
           pages,

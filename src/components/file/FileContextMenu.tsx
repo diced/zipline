@@ -88,7 +88,7 @@ export default function FileContextMenu({
 
   const clipboard = useClipboard();
   const warnDeletion = useSettingsStore((state) => state.settings.warnDeletion);
-  const { data: folders } = useFolders(user);
+  const { data: folders } = useFolders(user, !reduce);
 
   const folderOptions = useMemo(() => {
     if (!folders) return [];

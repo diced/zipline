@@ -43,7 +43,15 @@ import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import { useShallow } from 'zustand/shallow';
 
-export default function UploadOptionsButton({ folder, numFiles }: { folder?: string; numFiles: number }) {
+export default function UploadOptionsButton({
+  folder,
+  fileRequest,
+  numFiles,
+}: {
+  folder?: string;
+  fileRequest?: boolean;
+  numFiles: number;
+}) {
   const { t } = useTranslation(['upload', 'common']);
   const config = useConfig();
 
@@ -67,7 +75,8 @@ export default function UploadOptionsButton({ folder, numFiles }: { folder?: str
     setFolderSearch('');
   };
 
-  const { data: folders } = useFolders();
+  const lockFolder = !!folder || !!fileRequest;
+  const { data: folders } = useFolders(undefined, !lockFolder);
   const { data: settingsData } = useSWR<Response['/api/server/public']>('/api/server/public');
 
   const combobox = useCombobox();
@@ -141,7 +150,7 @@ export default function UploadOptionsButton({ folder, numFiles }: { folder?: str
   }, [settingsData, config.files.defaultExpiration, t]);
 
   useEffect(() => {
-    if (folder) return;
+    if (lockFolder) return;
 
     // Set initial value
     if (ephemeral.folderId === null) {
@@ -337,10 +346,11 @@ export default function UploadOptionsButton({ folder, numFiles }: { folder?: str
               }
               combobox.closeDropdown();
             }}
-            disabled={!!folder}
+            disabled={lockFolder}
           >
             <Combobox.Target>
               <InputBase
+                disabled={lockFolder}
                 label={t('options.folder.label')}
                 description={t('options.folder.description')}
                 rightSection={<Combobox.Chevron />}

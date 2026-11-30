@@ -225,7 +225,7 @@ export default function UploadFile({
         >
           {t('actions.clearAll')}
         </Button>
-        {!fileRequest && <UploadOptionsButton folder={folder} numFiles={files.length} />}
+        <UploadOptionsButton folder={folder} fileRequest={fileRequest} numFiles={files.length} />
         <Button
           variant='outline'
           leftSection={<IconUpload size='1rem' />}

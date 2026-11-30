@@ -1,9 +1,6 @@
 import { useConfig } from '@/components/ConfigProvider';
-import {
-  defaultEphemeralOptions,
-  defaultUploadOptions,
-  useUploadOptionsStore,
-} from '@/lib/client/store/uploadOptions';
+import { bytes } from '@/lib/bytes';
+import { useUploadOptionsStore } from '@/lib/client/store/uploadOptions';
 import { uploadFileBatch } from '@/lib/client/upload/files';
 import { initialState, useProgress, type UploadProgress } from '@/lib/client/upload/useProgress';
 import { fileRequestAccepts } from '@/lib/fileRequestTypes';
@@ -37,7 +34,15 @@ export default function FileUploadProvider({
 }: {
   children: React.ReactNode;
   folder?: string;
-  fileRequest?: { id: string; token?: string; allowedTypes?: string[] };
+  fileRequest?: {
+    id: string;
+    token?: string;
+    allowedTypes?: string[];
+    remainingFiles?: number | null;
+    remainingBytes?: number | null;
+    uploaderName?: string;
+    uploaderNote?: string;
+  };
   onUploadComplete?: () => void;
 }) {
   const config = useConfig();
@@ -68,9 +73,38 @@ export default function FileUploadProvider({
         }
       }
 
-      const stored = useUploadOptionsStore.getState();
-      const options = fileRequest ? { ...defaultUploadOptions, addOriginalName: true } : stored.options;
-      const ephemeral = fileRequest ? defaultEphemeralOptions : stored.ephemeral;
+      if (
+        fileRequest?.remainingFiles !== null &&
+        fileRequest?.remainingFiles !== undefined &&
+        batch.length > fileRequest.remainingFiles
+      ) {
+        showNotification({
+          title: t('notifications.error.title'),
+          message: t('fileRequests:public.tooManyFiles', {
+            count: batch.length,
+            remaining: fileRequest.remainingFiles,
+          }),
+          color: 'red',
+        });
+        return Promise.resolve();
+      }
+
+      if (fileRequest?.remainingBytes !== null && fileRequest?.remainingBytes !== undefined) {
+        const batchBytes = batch.reduce((total, file) => total + file.size, 0);
+        if (batchBytes > fileRequest.remainingBytes) {
+          showNotification({
+            title: t('notifications.error.title'),
+            message: t('fileRequests:public.tooMuchStorage', {
+              size: bytes(batchBytes),
+              remaining: bytes(fileRequest.remainingBytes),
+            }),
+            color: 'red',
+          });
+          return Promise.resolve();
+        }
+      }
+
+      const { options, ephemeral } = useUploadOptionsStore.getState();
       setPendingUploads((count) => count + 1);
 
       const next = queue.current.then(async () => {

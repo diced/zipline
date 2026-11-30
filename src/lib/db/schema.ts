@@ -229,6 +229,7 @@ export const fileRequests = pgTable(
     description: text(),
     enabled: boolean().default(true).notNull(),
     showReceivedFiles: boolean().default(false).notNull(),
+    allowUploaderInfo: boolean().default(false).notNull(),
     password: text(),
     expiresAt: timestamp({ precision: 3, mode: 'date', withTimezone: true }),
     maxFiles: integer(),
@@ -264,7 +265,6 @@ export const folders = pgTable(
     updatedAt: updatedAt(),
     name: text().notNull(),
     public: boolean().default(false).notNull(),
-    allowUploads: boolean().default(false).notNull(),
     parentId: text().references((): AnyPgColumn => folders.id, {
       name: 'folder_parent_id_fkey',
       onDelete: 'set null',
@@ -301,6 +301,8 @@ export const files = pgTable(
     favorite: boolean().default(false).notNull(),
     password: text(),
     anonymous: boolean().default(false).notNull(),
+    uploaderName: text(),
+    uploaderNote: text(),
     discordPreviewMode: text().$type<DiscordFilePreviewMode>(),
     discordComponentEmbed: jsonb().$type<DiscordComponentEmbed>(),
     userId: text().references(() => users.id, {

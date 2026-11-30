@@ -4,34 +4,41 @@ import FileUploadProvider from '@/components/upload/FileUploadProvider';
 import { Response } from '@/lib/api/response';
 import { bytes } from '@/lib/bytes';
 import { useTitle } from '@/lib/client/hooks/useTitle';
+import { useFileNavStore } from '@/lib/client/store/fileNav';
 import { SafeConfig } from '@/lib/config/safe';
 import { fetchApi } from '@/lib/fetchApi';
 import {
   Alert,
-  Anchor,
   Badge,
   Button,
   Center,
   Container,
-  Divider,
   Group,
   Pagination,
   Paper,
   PasswordInput,
+  Progress,
   SimpleGrid,
+  Skeleton,
   Stack,
   Text,
+  Textarea,
+  TextInput,
   Title,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { IconClock, IconExternalLink, IconFileArrowRight, IconLock } from '@tabler/icons-react';
-import { useCallback, useMemo, useState } from 'react';
+import { IconClock, IconFileArrowRight, IconLock, IconNote, IconUser } from '@tabler/icons-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data, Params, useLoaderData } from 'react-router-dom';
+import { useShallow } from 'zustand/shallow';
+
+const DashboardFile = lazy(() => import('@/components/file/DashboardFile'));
+const FileViewer = lazy(() => import('@/components/file/DashboardFile/FileViewer'));
 
 type PublicRequest = Extract<Response['/api/file-request/[id]'], { open: boolean }>;
 
-const FILES_PER_PAGE = 10;
+const FILES_PER_PAGE = 9;
 
 export async function loader({ params }: { params: Params<string> }) {
   const route = params.route ? `/${params.route}` : '/request';
@@ -54,16 +61,44 @@ export function Component() {
   const [refreshedState, setRefreshedState] = useState<{ id: string; request: PublicRequest } | null>(null);
   const [tokenState, setTokenState] = useState<{ id: string; token: string } | null>(null);
   const [filesPage, setFilesPage] = useState(1);
+  const [uploaderName, setUploaderName] = useState('');
+  const [uploaderNote, setUploaderNote] = useState('');
 
   const request = refreshedState?.id === initialRequest.id ? refreshedState.request : initialRequest;
   const token = tokenState?.id === initialRequest.id ? tokenState.token : undefined;
-  const receivedList = request.files ?? [];
+  const receivedList = useMemo(() => request.files ?? [], [request.files]);
   const totalFilesPages = Math.max(1, Math.ceil(receivedList.length / FILES_PER_PAGE));
   const currentFilesPage = Math.min(filesPage, totalFilesPages);
-  const pagedReceivedFiles = receivedList.slice(
-    (currentFilesPage - 1) * FILES_PER_PAGE,
-    currentFilesPage * FILES_PER_PAGE,
+  const pagedReceivedFiles = useMemo(
+    () => receivedList.slice((currentFilesPage - 1) * FILES_PER_PAGE, currentFilesPage * FILES_PER_PAGE),
+    [receivedList, currentFilesPage],
   );
+
+  const [currentFileId, setCurrentFileId, setNavFiles] = useFileNavStore(
+    useShallow((state) => [state.current, state.setCurrent, state.setFiles]),
+  );
+  const currentFile = currentFileId ? (receivedList.find((file) => file.id === currentFileId) ?? null) : null;
+  const receivedFileIds = useMemo(() => receivedList.map((file) => file.id), [receivedList]);
+
+  useEffect(() => {
+    setNavFiles(receivedFileIds);
+  }, [receivedFileIds, setNavFiles]);
+
+  useEffect(() => () => setCurrentFileId(null), [setCurrentFileId]);
+
+  const storageLimit =
+    request.maxBytes && request.closeAtBytes
+      ? Math.min(request.maxBytes, request.closeAtBytes)
+      : (request.maxBytes ?? request.closeAtBytes);
+  const filesPercent = request.maxFiles
+    ? Math.min(100, Math.round((request.receivedFiles / request.maxFiles) * 100))
+    : null;
+  const storagePercent = storageLimit
+    ? Math.min(100, Math.round((request.receivedBytes / storageLimit) * 100))
+    : null;
+  const remainingFiles =
+    request.maxFiles !== null ? Math.max(0, request.maxFiles - request.receivedFiles) : null;
+  const remainingBytes = storageLimit ? Math.max(0, storageLimit - request.receivedBytes) : null;
 
   const refreshRequest = useCallback(
     async (accessToken?: string) => {
@@ -79,9 +114,31 @@ export function Component() {
     [request.id, request.route, token],
   );
 
+  const handleUploadComplete = useCallback(() => {
+    setUploaderNote('');
+    void refreshRequest();
+  }, [refreshRequest]);
+
   const uploadRequest = useMemo(
-    () => ({ id: request.id, token, allowedTypes: request.allowedTypes }),
-    [request.id, request.allowedTypes, token],
+    () => ({
+      id: request.id,
+      token,
+      allowedTypes: request.allowedTypes,
+      remainingFiles,
+      remainingBytes,
+      ...(request.allowUploaderInfo && uploaderName.trim() ? { uploaderName: uploaderName.trim() } : {}),
+      ...(request.allowUploaderInfo && uploaderNote.trim() ? { uploaderNote: uploaderNote.trim() } : {}),
+    }),
+    [
+      request.id,
+      request.allowedTypes,
+      request.allowUploaderInfo,
+      token,
+      remainingFiles,
+      remainingBytes,
+      uploaderName,
+      uploaderNote,
+    ],
   );
   useTitle(t('public.pageTitle', { name: request.name }));
 
@@ -106,169 +163,200 @@ export function Component() {
   });
 
   const unlocked = !request.passwordProtected || !!token;
+  const needsUnlock = !unlocked && (request.open || request.showReceivedFiles);
 
   return (
-    <Container size='md' my={{ base: 'md', sm: 'xl' }}>
-      <Stack gap='md'>
-        <div>
-          <Group gap='xs' mb={4}>
-            <IconFileArrowRight size='1.5rem' />
-            <Title order={1}>{request.name}</Title>
-          </Group>
-          {request.description && (
-            <Text c='dimmed' style={{ whiteSpace: 'pre-wrap' }}>
-              {request.description}
-            </Text>
-          )}
-          {request.expiresAt && (
-            <Group gap={6} mt={6}>
-              <IconClock size='0.9rem' />
-              <Text c='dimmed' size='xs'>
-                {t('public.closesAt', { date: new Date(request.expiresAt).toLocaleString() })}
-              </Text>
-            </Group>
-          )}
-        </div>
+    <>
+      {request.showReceivedFiles && unlocked && (
+        <Suspense fallback={null}>
+          <FileViewer
+            open={!!currentFile}
+            setOpen={(open) => setCurrentFileId(open ? (currentFile?.id ?? null) : null)}
+            file={currentFile}
+            reduce
+            sequenced
+          />
+        </Suspense>
+      )}
 
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing='sm'>
-          <Paper withBorder p='sm'>
-            <Text c='dimmed' size='xs'>
-              {t('public.filesReceived')}
-            </Text>
-            <Text fw={700}>
-              {request.receivedFiles}
-              {request.maxFiles ? ` / ${request.maxFiles}` : ''}
-            </Text>
-          </Paper>
-          <Paper withBorder p='sm'>
-            <Text c='dimmed' size='xs'>
-              {t('public.sizeReceived')}
-            </Text>
-            <Text fw={700}>
-              {bytes(request.receivedBytes)}
-              {request.maxBytes || request.closeAtBytes
-                ? ` / ${bytes((request.maxBytes ?? request.closeAtBytes)!)}`
-                : ''}
-            </Text>
-          </Paper>
-          <Paper withBorder p='sm'>
-            <Text c='dimmed' size='xs'>
-              {t('public.acceptedTypes')}
-            </Text>
-            <Group gap={5} mt={4}>
-              {request.allowedTypes.length ? (
-                request.allowedTypes.map((type) => (
-                  <Badge key={type} variant='outline' color='gray'>
-                    {type}
-                  </Badge>
-                ))
-              ) : (
-                <Text fw={700}>{t('public.anyType')}</Text>
-              )}
+      <Container size='md' my={{ base: 'md', sm: 'xl' }}>
+        <Stack gap='md'>
+          <div>
+            <Group gap='xs' mb={4}>
+              <IconFileArrowRight size='1.5rem' />
+              <Title order={1}>{request.name}</Title>
             </Group>
-          </Paper>
-        </SimpleGrid>
-
-        {!request.open ? (
-          <Alert color='gray' title={t('public.closedTitle')}>
-            {t('public.closedDescription')}
-          </Alert>
-        ) : !unlocked ? (
-          <Paper withBorder p='lg'>
-            <Center>
-              <form onSubmit={unlock} style={{ width: '100%', maxWidth: 420 }}>
-                <Stack>
-                  <div>
-                    <Group gap='xs'>
-                      <IconLock size='1.2rem' />
-                      <Text fw={700}>{t('public.passwordTitle')}</Text>
-                    </Group>
-                    <Text c='dimmed' size='sm'>
-                      {t('public.passwordDescription')}
-                    </Text>
-                  </div>
-                  <PasswordInput autoFocus {...passwordForm.getInputProps('password')} />
-                  <Button type='submit' loading={passwordForm.submitting}>
-                    {t('public.unlock')}
-                  </Button>
-                </Stack>
-              </form>
-            </Center>
-          </Paper>
-        ) : (
-          <Paper withBorder p={{ base: 'sm', sm: 'md' }}>
-            <ConfigProvider data={{ config: config as unknown as SafeConfig, codeMap: [] }}>
-              <FileUploadProvider fileRequest={uploadRequest} onUploadComplete={refreshRequest}>
-                <UploadFile title={t('public.uploadTitle')} fileRequest />
-              </FileUploadProvider>
-            </ConfigProvider>
-          </Paper>
-        )}
-
-        {request.showReceivedFiles && unlocked && (
-          <Paper withBorder p={{ base: 'sm', sm: 'md' }}>
-            <Group justify='space-between' mb='xs'>
-              <Text fw={700}>{t('public.receivedFilesTitle')}</Text>
-              <Badge variant='light' color='gray'>
-                {request.files?.length ?? request.receivedFiles}
-              </Badge>
-            </Group>
-            {receivedList.length ? (
-              <>
-                <Stack gap={0}>
-                  {pagedReceivedFiles.map((file, index) => (
-                    <div key={file.id}>
-                      {index > 0 && <Divider my='xs' />}
-                      <Group justify='space-between' wrap='nowrap' gap='sm'>
-                        <div style={{ minWidth: 0 }}>
-                          <Anchor
-                            href={file.url}
-                            target='_blank'
-                            rel='noreferrer'
-                            fw={500}
-                            size='sm'
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%' }}
-                          >
-                            <Text span truncate>
-                              {file.originalName ?? file.name}
-                            </Text>
-                            <IconExternalLink size='0.85rem' style={{ flex: '0 0 auto' }} />
-                          </Anchor>
-                          <Text c='dimmed' size='xs'>
-                            {new Date(file.createdAt).toLocaleString()}
-                          </Text>
-                        </div>
-                        <Text c='dimmed' size='xs' style={{ flex: '0 0 auto' }}>
-                          {bytes(file.size)}
-                        </Text>
-                      </Group>
-                    </div>
-                  ))}
-                </Stack>
-                {totalFilesPages > 1 && (
-                  <Center mt='md'>
-                    <Pagination
-                      value={currentFilesPage}
-                      onChange={setFilesPage}
-                      total={totalFilesPages}
-                      size='sm'
-                    />
-                  </Center>
-                )}
-              </>
-            ) : (
-              <Text c='dimmed' size='sm'>
-                {t('public.noReceivedFiles')}
+            {request.description && (
+              <Text c='dimmed' style={{ whiteSpace: 'pre-wrap' }}>
+                {request.description}
               </Text>
             )}
-          </Paper>
-        )}
+            {request.expiresAt && (
+              <Group gap={6} mt={6}>
+                <IconClock size='0.9rem' />
+                <Text c='dimmed' size='xs'>
+                  {t('public.closesAt', { date: new Date(request.expiresAt).toLocaleString() })}
+                </Text>
+              </Group>
+            )}
+          </div>
 
-        <Text c='dimmed' size='xs' ta='center'>
-          {t(request.showReceivedFiles ? 'public.privacyWithList' : 'public.privacy')}
-        </Text>
-      </Stack>
-    </Container>
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing='sm'>
+            <Paper withBorder p='sm'>
+              <Text c='dimmed' size='xs'>
+                {t('public.filesReceived')}
+              </Text>
+              <Text fw={700}>
+                {request.receivedFiles}
+                {request.maxFiles ? ` / ${request.maxFiles}` : ''}
+              </Text>
+              {filesPercent !== null && (
+                <Progress
+                  value={filesPercent}
+                  size='xs'
+                  mt={6}
+                  color={filesPercent >= 100 ? 'red' : filesPercent >= 80 ? 'yellow' : undefined}
+                />
+              )}
+            </Paper>
+            <Paper withBorder p='sm'>
+              <Text c='dimmed' size='xs'>
+                {t('public.sizeReceived')}
+              </Text>
+              <Text fw={700}>
+                {bytes(request.receivedBytes)}
+                {storageLimit ? ` / ${bytes(storageLimit)}` : ''}
+              </Text>
+              {storagePercent !== null && (
+                <Progress
+                  value={storagePercent}
+                  size='xs'
+                  mt={6}
+                  color={storagePercent >= 100 ? 'red' : storagePercent >= 80 ? 'yellow' : undefined}
+                />
+              )}
+            </Paper>
+            <Paper withBorder p='sm'>
+              <Text c='dimmed' size='xs'>
+                {t('public.acceptedTypes')}
+              </Text>
+              <Group gap={5} mt={4}>
+                {request.allowedTypes.length ? (
+                  request.allowedTypes.map((type) => (
+                    <Badge key={type} variant='outline' color='gray'>
+                      {type}
+                    </Badge>
+                  ))
+                ) : (
+                  <Text fw={700}>{t('public.anyType')}</Text>
+                )}
+              </Group>
+            </Paper>
+          </SimpleGrid>
+
+          {!request.open && (
+            <Alert color='gray' title={t('public.closedTitle')}>
+              {t('public.closedDescription')}
+            </Alert>
+          )}
+
+          {needsUnlock ? (
+            <Paper withBorder p='lg'>
+              <Center>
+                <form onSubmit={unlock} style={{ width: '100%', maxWidth: 420 }}>
+                  <Stack>
+                    <div>
+                      <Group gap='xs'>
+                        <IconLock size='1.2rem' />
+                        <Text fw={700}>{t('public.passwordTitle')}</Text>
+                      </Group>
+                      <Text c='dimmed' size='sm'>
+                        {t(request.open ? 'public.passwordDescription' : 'public.passwordClosedDescription')}
+                      </Text>
+                    </div>
+                    <PasswordInput autoFocus {...passwordForm.getInputProps('password')} />
+                    <Button type='submit' loading={passwordForm.submitting}>
+                      {t('public.unlock')}
+                    </Button>
+                  </Stack>
+                </form>
+              </Center>
+            </Paper>
+          ) : request.open ? (
+            <Paper withBorder p={{ base: 'sm', sm: 'md' }}>
+              {request.allowUploaderInfo && (
+                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm' mb='md'>
+                  <TextInput
+                    label={t('public.uploaderName')}
+                    placeholder={t('public.uploaderNamePlaceholder')}
+                    leftSection={<IconUser size='1rem' />}
+                    maxLength={120}
+                    value={uploaderName}
+                    onChange={(event) => setUploaderName(event.currentTarget.value)}
+                  />
+                  <Textarea
+                    label={t('public.uploaderNote')}
+                    placeholder={t('public.uploaderNotePlaceholder')}
+                    leftSection={<IconNote size='1rem' />}
+                    autosize
+                    minRows={1}
+                    maxRows={3}
+                    maxLength={500}
+                    value={uploaderNote}
+                    onChange={(event) => setUploaderNote(event.currentTarget.value)}
+                  />
+                </SimpleGrid>
+              )}
+              <ConfigProvider data={{ config: config as unknown as SafeConfig, codeMap: [] }}>
+                <FileUploadProvider fileRequest={uploadRequest} onUploadComplete={handleUploadComplete}>
+                  <UploadFile title={t('public.uploadTitle')} fileRequest />
+                </FileUploadProvider>
+              </ConfigProvider>
+            </Paper>
+          ) : null}
+
+          {request.showReceivedFiles && unlocked && (
+            <Paper withBorder p={{ base: 'sm', sm: 'md' }}>
+              <Group justify='space-between' mb='sm'>
+                <Text fw={700}>{t('public.receivedFilesTitle')}</Text>
+                <Badge variant='light' color='gray'>
+                  {receivedList.length}
+                </Badge>
+              </Group>
+              {receivedList.length ? (
+                <>
+                  <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing='md'>
+                    {pagedReceivedFiles.map((file) => (
+                      <Suspense fallback={<Skeleton height={240} animate />} key={file.id}>
+                        <DashboardFile file={file} reduce onOpen={(id) => setCurrentFileId(id)} />
+                      </Suspense>
+                    ))}
+                  </SimpleGrid>
+                  {totalFilesPages > 1 && (
+                    <Center mt='md'>
+                      <Pagination
+                        value={currentFilesPage}
+                        onChange={setFilesPage}
+                        total={totalFilesPages}
+                        size='sm'
+                      />
+                    </Center>
+                  )}
+                </>
+              ) : (
+                <Text c='dimmed' size='sm'>
+                  {t('public.noReceivedFiles')}
+                </Text>
+              )}
+            </Paper>
+          )}
+
+          <Text c='dimmed' size='xs' ta='center'>
+            {t(request.showReceivedFiles ? 'public.privacyWithList' : 'public.privacy')}
+          </Text>
+        </Stack>
+      </Container>
+    </>
   );
 }
 

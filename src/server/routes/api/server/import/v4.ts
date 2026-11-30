@@ -318,7 +318,6 @@ export default typedPlugin(
             .values({
               userId,
               name: folder.name,
-              allowUploads: folder.allowUploads,
               public: folder.public,
               createdAt: new Date(folder.createdAt),
             })

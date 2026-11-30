@@ -114,7 +114,7 @@ export default typedPlugin(
           if (!folder) throw new ApiError(4001);
 
           const ownsFolder = req.user ? folder.userId === req.user.id : false;
-          if (!ownsFolder && !folder.allowUploads) throw new ApiError(req.user ? 3011 : 3002);
+          if (!ownsFolder) throw new ApiError(req.user ? 3011 : 3002);
         }
 
         let multipartFiles: SavedMultipartFile[] = [];
@@ -269,7 +269,13 @@ export default typedPlugin(
           if (options.discordComponentEmbed) data.discordComponentEmbed = options.discordComponentEmbed;
           if (password) data.password = password;
           if (folder) data.folderId = folder.id;
-          if (fileRequest) data.fileRequestId = fileRequest.id;
+          if (fileRequest) {
+            data.fileRequestId = fileRequest.id;
+            if (fileRequest.allowUploaderInfo) {
+              if (options.fileRequest?.uploaderName) data.uploaderName = options.fileRequest.uploaderName;
+              if (options.fileRequest?.uploaderNote) data.uploaderNote = options.fileRequest.uploaderNote;
+            }
+          }
           if (originalName) data.originalName = originalName;
 
           data.deletesAt = options.deletesAt && options.deletesAt !== 'never' ? options.deletesAt : null;
