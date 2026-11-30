@@ -1,4 +1,11 @@
-import { createComponentPreviewHtml, createNoPreviewHtml, isDiscordCrawler } from '@/lib/discord';
+import {
+  createComponentPreviewHtml,
+  createFileRequestPreviewHtml,
+  createNoPreviewHtml,
+  defaultDiscordFileRequestComponentEmbed,
+  isDiscordCrawler,
+  serializeDiscordComponentEmbed,
+} from '@/lib/discord';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -28,4 +35,22 @@ test('renders a metadata-free document when previews are disabled', () => {
   assert.equal(html.includes('og:'), false);
   assert.equal(html.includes('discord:component-embed'), false);
   assert.match(html, /noindex,nofollow,noarchive/);
+});
+
+test('renders file request preview documents with escaped title, description, and Components V2', () => {
+  const component = serializeDiscordComponentEmbed(defaultDiscordFileRequestComponentEmbed(), {
+    link: { returned: 'https://zipline.test/request/assets', raw: 'https://zipline.test/request/assets' },
+  });
+  assert.ok(component);
+
+  const html = createFileRequestPreviewHtml(
+    'https://zipline.test/request/assets',
+    'Project <Assets>',
+    'Send "photos" here',
+    component,
+  );
+
+  assert.match(html, /property="og:title" content="Project &#x3C;Assets&#x3E;"/);
+  assert.match(html, /property="og:description" content="Send &#x22;photos&#x22; here"/);
+  assert.match(html, /id="discord:component-embed"/);
 });

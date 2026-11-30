@@ -9,6 +9,7 @@ import {
 } from '@/lib/db/models/fileRequest';
 import { getFolderMetadata } from '@/lib/db/models/folder';
 import { fileRequests } from '@/lib/db/schema';
+import { validateDiscordFileRequestPreview } from '@/lib/discord';
 import { log } from '@/lib/logger';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
@@ -36,7 +37,14 @@ export default typedPlugin(
       },
       async (req, res) => {
         const current = await db.query.fileRequests.findFirst({
-          columns: { maxBytes: true, closeAtBytes: true, expiresAt: true, vanity: true },
+          columns: {
+            maxBytes: true,
+            closeAtBytes: true,
+            expiresAt: true,
+            vanity: true,
+            discordPreviewMode: true,
+            discordComponentEmbed: true,
+          },
           where: { id: req.params.id, userId: req.user.id },
         });
         if (!current) throw new ApiError(4012);
@@ -68,6 +76,13 @@ export default typedPlugin(
           if (!folder || folder.userId !== req.user.id) throw new ApiError(4001);
         }
 
+        const nextDiscordPreviewMode = req.body.discordPreviewMode ?? current.discordPreviewMode;
+        const nextDiscordComponentEmbed =
+          req.body.discordComponentEmbed === undefined
+            ? current.discordComponentEmbed
+            : req.body.discordComponentEmbed;
+        validateDiscordFileRequestPreview(nextDiscordPreviewMode, nextDiscordComponentEmbed, req.user);
+
         const update: Partial<typeof fileRequests.$inferInsert> = {};
         if (req.body.name !== undefined) update.name = req.body.name;
         if (req.body.route !== undefined) update.route = req.body.route;
@@ -76,6 +91,10 @@ export default typedPlugin(
         if (req.body.enabled !== undefined) update.enabled = req.body.enabled;
         if (req.body.showReceivedFiles !== undefined) update.showReceivedFiles = req.body.showReceivedFiles;
         if (req.body.allowUploaderInfo !== undefined) update.allowUploaderInfo = req.body.allowUploaderInfo;
+        if (req.body.discordPreviewMode !== undefined)
+          update.discordPreviewMode = req.body.discordPreviewMode;
+        if (req.body.discordComponentEmbed !== undefined)
+          update.discordComponentEmbed = req.body.discordComponentEmbed ?? null;
         if (req.body.expiresAt !== undefined) update.expiresAt = req.body.expiresAt;
         if (req.body.maxFiles !== undefined) update.maxFiles = req.body.maxFiles;
         if (req.body.maxBytes !== undefined) update.maxBytes = req.body.maxBytes;

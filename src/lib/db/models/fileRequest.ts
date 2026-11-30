@@ -3,6 +3,7 @@ import { ApiError } from '@/lib/api/errors';
 import { db, type DbClient } from '@/lib/db';
 import { fileRequests, files, folders } from '@/lib/db/schema';
 import { fileRequestAccepts, normalizeAllowedTypes } from '@/lib/fileRequestTypes';
+import { discordComponentEmbedSchema, discordFileRequestPreviewModeSchema } from '@/lib/discord';
 import { and, count, desc, eq, getColumns, isNotNull, ne, or, sql, sum } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-orm/zod';
 import { z } from 'zod';
@@ -12,6 +13,8 @@ export { fileRequestAccepts, normalizeAllowedTypes };
 
 export const fileRequestScalarSchema = createSelectSchema(fileRequests, {
   allowedTypes: z.array(z.string()),
+  discordPreviewMode: discordFileRequestPreviewModeSchema,
+  discordComponentEmbed: discordComponentEmbedSchema.nullable(),
 }).omit({ password: true, userId: true });
 
 export const fileRequestSchema = fileRequestScalarSchema.extend({
@@ -87,10 +90,14 @@ export async function findFileRequestBySlug(slug: string, route?: string, client
     .select({
       id: fileRequests.id,
       userId: fileRequests.userId,
+      name: fileRequests.name,
+      description: fileRequests.description,
       route: fileRequests.route,
       enabled: fileRequests.enabled,
       expiresAt: fileRequests.expiresAt,
       password: fileRequests.password,
+      discordPreviewMode: fileRequests.discordPreviewMode,
+      discordComponentEmbed: fileRequests.discordComponentEmbed,
     })
     .from(fileRequests)
     .where(route ? and(eq(fileRequests.route, route), slugCondition) : slugCondition)

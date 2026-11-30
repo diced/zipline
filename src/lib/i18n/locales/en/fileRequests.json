@@ -90,6 +90,15 @@
     "allowUploaderInfoHelp": "Show optional name and note fields on the public upload page.",
     "enabled": "Accept uploads",
     "enabledHelp": "Turn off to stop uploads without deleting the request.",
+    "discordPreview": {
+      "label": "Discord link preview",
+      "description": "Control how this file request link previews when shared in Discord.",
+      "options": {
+        "default": "Default (title & instructions)",
+        "components": "Components V2",
+        "none": "No preview"
+      }
+    },
     "create": "Create request",
     "save": "Save changes"
   },

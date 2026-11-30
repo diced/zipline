@@ -1,4 +1,9 @@
-import type { DiscordComponentEmbed, DiscordFilePreviewMode, DiscordUrlPreviewMode } from '@/lib/discord';
+import type {
+  DiscordComponentEmbed,
+  DiscordFilePreviewMode,
+  DiscordFileRequestPreviewMode,
+  DiscordUrlPreviewMode,
+} from '@/lib/discord';
 import type { QuickLinkId } from '@/lib/quickLinks';
 import { createId } from '@paralleldrive/cuid2';
 import type { Json } from 'drizzle-orm';
@@ -230,6 +235,8 @@ export const fileRequests = pgTable(
     enabled: boolean().default(true).notNull(),
     showReceivedFiles: boolean().default(false).notNull(),
     allowUploaderInfo: boolean().default(false).notNull(),
+    discordPreviewMode: text().$type<DiscordFileRequestPreviewMode>().default('default').notNull(),
+    discordComponentEmbed: jsonb().$type<DiscordComponentEmbed>(),
     password: text(),
     expiresAt: timestamp({ precision: 3, mode: 'date', withTimezone: true }),
     maxFiles: integer(),

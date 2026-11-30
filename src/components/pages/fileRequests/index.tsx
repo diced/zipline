@@ -1,8 +1,14 @@
+import DiscordComponentEmbedBuilder from '@/components/DiscordComponentEmbedBuilder';
 import FolderComboboxOptions from '@/components/folders/FolderComboboxOptions';
 import { Response } from '@/lib/api/response';
 import { bytes } from '@/lib/bytes';
 import { useFolders } from '@/lib/client/hooks/useFolders';
 import { useFileNavStore } from '@/lib/client/store/fileNav';
+import {
+  defaultDiscordFileRequestComponentEmbed,
+  type DiscordComponentEmbed,
+  type DiscordFileRequestPreviewMode,
+} from '@/lib/discord';
 import { fetchApi } from '@/lib/fetchApi';
 import {
   DEFAULT_FILE_REQUEST_ROUTE,
@@ -88,6 +94,8 @@ type FormValues = {
   enabled: boolean;
   showReceivedFiles: boolean;
   allowUploaderInfo: boolean;
+  discordPreviewMode: DiscordFileRequestPreviewMode;
+  discordComponentEmbed: DiscordComponentEmbed;
   password: string;
   removePassword: boolean;
   expiresEnabled: boolean;
@@ -130,6 +138,8 @@ const initialValues: FormValues = {
   enabled: true,
   showReceivedFiles: false,
   allowUploaderInfo: false,
+  discordPreviewMode: 'default',
+  discordComponentEmbed: defaultDiscordFileRequestComponentEmbed(),
   password: '',
   removePassword: false,
   expiresEnabled: false,
@@ -286,6 +296,8 @@ export default function DashboardFileRequests() {
       enabled: request.enabled,
       showReceivedFiles: request.showReceivedFiles,
       allowUploaderInfo: request.allowUploaderInfo,
+      discordPreviewMode: request.discordPreviewMode ?? 'default',
+      discordComponentEmbed: request.discordComponentEmbed ?? defaultDiscordFileRequestComponentEmbed(),
       password: '',
       removePassword: false,
       expiresEnabled: request.expiresAt !== null,
@@ -315,6 +327,11 @@ export default function DashboardFileRequests() {
       enabled: values.enabled,
       showReceivedFiles: values.showReceivedFiles,
       allowUploaderInfo: values.allowUploaderInfo,
+      discordPreviewMode: values.discordPreviewMode,
+      discordComponentEmbed:
+        values.discordPreviewMode === 'components'
+          ? { ...values.discordComponentEmbed, enabled: true }
+          : null,
       expiresAt: values.expiresEnabled ? (values.expiresAt?.toISOString() ?? null) : null,
       maxFiles: values.maxFilesEnabled && values.maxFiles !== '' ? Number(values.maxFiles) : null,
       maxBytes:
@@ -697,6 +714,34 @@ export default function DashboardFileRequests() {
               description={t('form.enabledHelp')}
               {...form.getInputProps('enabled', { type: 'checkbox' })}
             />
+
+            <Select
+              label={t('form.discordPreview.label')}
+              description={t('form.discordPreview.description')}
+              data={[
+                { value: 'default', label: t('form.discordPreview.options.default') },
+                { value: 'components', label: t('form.discordPreview.options.components') },
+                { value: 'none', label: t('form.discordPreview.options.none') },
+              ]}
+              value={form.values.discordPreviewMode}
+              onChange={(value) =>
+                form.setFieldValue(
+                  'discordPreviewMode',
+                  (value as DiscordFileRequestPreviewMode | null) ?? 'default',
+                )
+              }
+              allowDeselect={false}
+            />
+
+            {form.values.discordPreviewMode === 'components' ? (
+              <DiscordComponentEmbedBuilder
+                key={editing?.id ?? 'new'}
+                value={form.values.discordComponentEmbed}
+                context='url'
+                showEnabledToggle={false}
+                onChange={(value) => form.setFieldValue('discordComponentEmbed', { ...value, enabled: true })}
+              />
+            ) : null}
 
             <Divider />
 

@@ -12,6 +12,11 @@ import {
 import { getFolderMetadata } from '@/lib/db/models/folder';
 import { fileRequests } from '@/lib/db/schema';
 import {
+  discordComponentEmbedSchema,
+  discordFileRequestPreviewModeSchema,
+  validateDiscordFileRequestPreview,
+} from '@/lib/discord';
+import {
   DEFAULT_FILE_REQUEST_ROUTE,
   isValidFileRequestRoute,
   isValidFileRequestVanity,
@@ -67,6 +72,8 @@ export const fileRequestInputSchema = z.object({
   enabled: z.boolean().optional(),
   showReceivedFiles: z.boolean().optional(),
   allowUploaderInfo: z.boolean().optional(),
+  discordPreviewMode: discordFileRequestPreviewModeSchema.optional(),
+  discordComponentEmbed: discordComponentEmbedSchema.nullish(),
   password: z.string().max(256).nullish(),
   expiresAt: z.coerce.date().nullish(),
   maxFiles: z.number().int().min(1).max(1000).nullish(),
@@ -135,6 +142,12 @@ export default typedPlugin(
 
         if (req.body.vanity && (await fileRequestIdentifierExists(req.body.vanity))) throw new ApiError(1042);
 
+        validateDiscordFileRequestPreview(
+          req.body.discordPreviewMode,
+          req.body.discordComponentEmbed,
+          req.user,
+        );
+
         const [created] = await db
           .insert(fileRequests)
           .values({
@@ -146,6 +159,9 @@ export default typedPlugin(
             enabled: req.body.enabled ?? true,
             showReceivedFiles: req.body.showReceivedFiles ?? false,
             allowUploaderInfo: req.body.allowUploaderInfo ?? false,
+            discordPreviewMode: req.body.discordPreviewMode ?? 'default',
+            discordComponentEmbed:
+              req.body.discordPreviewMode === 'components' ? (req.body.discordComponentEmbed ?? null) : null,
             password: req.body.password ? await hashPassword(req.body.password) : null,
             expiresAt: req.body.expiresAt,
             maxFiles: req.body.maxFiles,
