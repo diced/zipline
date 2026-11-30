@@ -18,7 +18,7 @@ import { lockFiles, removeFiles, type FileInsert } from '@/lib/db/models/file';
 import { getFolderMetadata } from '@/lib/db/models/folder';
 import { getFileRequestUploadContext, validateFileRequestUpload } from '@/lib/db/models/fileRequest';
 import { getUser } from '@/lib/db/models/user';
-import { files, users } from '@/lib/db/schema';
+import { files, filesToTags, tags, users } from '@/lib/db/schema';
 import { sanitizeFilename } from '@/lib/fs';
 import { removeGps } from '@/lib/gps';
 import { log } from '@/lib/logger';
@@ -30,7 +30,7 @@ import { onUpload } from '@/lib/webhooks';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
 import { SavedMultipartFile } from '@fastify/multipart';
-import { eq, getColumns } from 'drizzle-orm';
+import { and, eq, getColumns, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 export type ApiUploadResponse = {
@@ -105,6 +105,20 @@ export default typedPlugin(
         const fileRequest = options.fileRequest
           ? await getFileRequestUploadContext(options.fileRequest.id, options.fileRequest.token)
           : null;
+
+        if (fileRequest && !fileRequest.allowUploadOptions) {
+          options.format = config.files.defaultFormat;
+          options.imageCompression = undefined;
+          options.password = undefined;
+          options.maxViews = undefined;
+          options.extensionless = false;
+          options.discordPreviewMode = undefined;
+          options.discordComponentEmbed = undefined;
+          options.overrides = {};
+          options.deletesAt = config.files.defaultExpiration
+            ? parseHeaders({}, config.files).deletesAt
+            : undefined;
+        }
 
         let folder = null;
         if (fileRequest?.folderId) {
@@ -334,6 +348,21 @@ export default typedPlugin(
             created.push(file);
           }
 
+          if (fileRequest?.tagIds.length && created.length) {
+            const validTags = await tx
+              .select({ id: tags.id })
+              .from(tags)
+              .where(and(inArray(tags.id, fileRequest.tagIds), eq(tags.userId, fileRequest.userId)));
+            if (validTags.length) {
+              await tx
+                .insert(filesToTags)
+                .values(
+                  created.flatMap((file) => validTags.map((tag) => ({ fileId: file.id, tagId: tag.id }))),
+                )
+                .onConflictDoNothing();
+            }
+          }
+
           return created;
         });
 
@@ -399,6 +428,16 @@ export default typedPlugin(
               raw: `${domain}${formatRootUrl('/raw', fileUpload.name)}`,
               returned: responseUrl,
             },
+            ...(fileRequest
+              ? {
+                  fileRequest: {
+                    id: fileRequest.id,
+                    name: fileRequest.name,
+                    route: fileRequest.route,
+                    vanity: fileRequest.vanity,
+                  },
+                }
+              : {}),
           });
 
           return responseFile;

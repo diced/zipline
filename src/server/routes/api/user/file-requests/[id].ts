@@ -8,12 +8,12 @@ import {
   normalizeAllowedTypes,
 } from '@/lib/db/models/fileRequest';
 import { getFolderMetadata } from '@/lib/db/models/folder';
-import { fileRequests } from '@/lib/db/schema';
+import { fileRequests, tags } from '@/lib/db/schema';
 import { validateDiscordFileRequestPreview } from '@/lib/discord';
 import { log } from '@/lib/logger';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { assertValidFileRequestRoute, fileRequestInputSchema } from '.';
 
@@ -91,10 +91,23 @@ export default typedPlugin(
         if (req.body.enabled !== undefined) update.enabled = req.body.enabled;
         if (req.body.showReceivedFiles !== undefined) update.showReceivedFiles = req.body.showReceivedFiles;
         if (req.body.allowUploaderInfo !== undefined) update.allowUploaderInfo = req.body.allowUploaderInfo;
+        if (req.body.allowUploadOptions !== undefined)
+          update.allowUploadOptions = req.body.allowUploadOptions;
         if (req.body.discordPreviewMode !== undefined)
           update.discordPreviewMode = req.body.discordPreviewMode;
         if (req.body.discordComponentEmbed !== undefined)
           update.discordComponentEmbed = req.body.discordComponentEmbed ?? null;
+        if (req.body.tagIds !== undefined) {
+          const requestedTagIds = [...new Set(req.body.tagIds)];
+          update.tagIds = requestedTagIds.length
+            ? (
+                await db
+                  .select({ id: tags.id })
+                  .from(tags)
+                  .where(and(inArray(tags.id, requestedTagIds), eq(tags.userId, req.user.id)))
+              ).map((tag) => tag.id)
+            : [];
+        }
         if (req.body.expiresAt !== undefined) update.expiresAt = req.body.expiresAt;
         if (req.body.maxFiles !== undefined) update.maxFiles = req.body.maxFiles;
         if (req.body.maxBytes !== undefined) update.maxBytes = req.body.maxBytes;

@@ -235,6 +235,7 @@ export const fileRequests = pgTable(
     enabled: boolean().default(true).notNull(),
     showReceivedFiles: boolean().default(false).notNull(),
     allowUploaderInfo: boolean().default(false).notNull(),
+    allowUploadOptions: boolean().default(true).notNull(),
     discordPreviewMode: text().$type<DiscordFileRequestPreviewMode>().default('default').notNull(),
     discordComponentEmbed: jsonb().$type<DiscordComponentEmbed>(),
     password: text(),
@@ -243,6 +244,7 @@ export const fileRequests = pgTable(
     maxBytes: bigint({ mode: 'number' }),
     closeAtBytes: bigint({ mode: 'number' }),
     allowedTypes: text().array().default([]).notNull(),
+    tagIds: text().array().default([]).notNull(),
     folderId: text().references(() => folders.id, {
       name: 'file_request_folder_id_fkey',
       onDelete: 'set null',

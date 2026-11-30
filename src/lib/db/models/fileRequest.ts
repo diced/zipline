@@ -13,6 +13,7 @@ export { fileRequestAccepts, normalizeAllowedTypes };
 
 export const fileRequestScalarSchema = createSelectSchema(fileRequests, {
   allowedTypes: z.array(z.string()),
+  tagIds: z.array(z.string()),
   discordPreviewMode: discordFileRequestPreviewModeSchema,
   discordComponentEmbed: discordComponentEmbedSchema.nullable(),
 }).omit({ password: true, userId: true });
@@ -38,6 +39,7 @@ export const publicFileRequestSchema = fileRequestSchema
     allowedTypes: true,
     showReceivedFiles: true,
     allowUploaderInfo: true,
+    allowUploadOptions: true,
     passwordProtected: true,
     receivedFiles: true,
     receivedBytes: true,

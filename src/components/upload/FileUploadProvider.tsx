@@ -1,6 +1,10 @@
 import { useConfig } from '@/components/ConfigProvider';
 import { bytes } from '@/lib/bytes';
-import { useUploadOptionsStore } from '@/lib/client/store/uploadOptions';
+import {
+  defaultEphemeralOptions,
+  defaultUploadOptions,
+  useUploadOptionsStore,
+} from '@/lib/client/store/uploadOptions';
 import { uploadFileBatch } from '@/lib/client/upload/files';
 import { initialState, useProgress, type UploadProgress } from '@/lib/client/upload/useProgress';
 import { fileRequestAccepts } from '@/lib/fileRequestTypes';
@@ -38,6 +42,7 @@ export default function FileUploadProvider({
     id: string;
     token?: string;
     allowedTypes?: string[];
+    allowUploadOptions?: boolean;
     remainingFiles?: number | null;
     remainingBytes?: number | null;
     uploaderName?: string;
@@ -104,7 +109,10 @@ export default function FileUploadProvider({
         }
       }
 
-      const { options, ephemeral } = useUploadOptionsStore.getState();
+      const stored = useUploadOptionsStore.getState();
+      const lockedOptions = fileRequest?.allowUploadOptions === false;
+      const options = lockedOptions ? { ...defaultUploadOptions, addOriginalName: true } : stored.options;
+      const ephemeral = lockedOptions ? defaultEphemeralOptions : stored.ephemeral;
       setPendingUploads((count) => count + 1);
 
       const next = queue.current.then(async () => {

@@ -30,7 +30,7 @@ import {
   validateFileRequestUpload,
 } from '@/lib/db/models/fileRequest';
 import { getUser } from '@/lib/db/models/user';
-import { files, incompleteFiles, users } from '@/lib/db/schema';
+import { files, filesToTags, incompleteFiles, tags, users } from '@/lib/db/schema';
 import { sanitizeFilename } from '@/lib/fs';
 import { log } from '@/lib/logger';
 import { parseHeaders, UploadHeaders } from '@/lib/uploader/parseHeaders';
@@ -38,7 +38,7 @@ import { formatRootUrl } from '@/lib/url';
 import { onUpload } from '@/lib/webhooks';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { rename } from 'fs/promises';
 import { join } from 'path';
 import { z } from 'zod';
@@ -112,6 +112,20 @@ export default typedPlugin(
         const fileRequest = options.fileRequest
           ? await getFileRequestUploadContext(options.fileRequest.id, options.fileRequest.token)
           : null;
+
+        if (fileRequest && !fileRequest.allowUploadOptions) {
+          options.format = config.files.defaultFormat;
+          options.imageCompression = undefined;
+          options.password = undefined;
+          options.maxViews = undefined;
+          options.extensionless = false;
+          options.discordPreviewMode = undefined;
+          options.discordComponentEmbed = undefined;
+          options.overrides = {};
+          options.deletesAt = config.files.defaultExpiration
+            ? parseHeaders({}, config.files).deletesAt
+            : undefined;
+        }
 
         let folder = null;
         if (fileRequest?.folderId) {
@@ -264,6 +278,19 @@ export default typedPlugin(
               .returning({ id: files.id, name: files.name, type: files.type });
             if (!created) throw new ApiError(9005);
 
+            if (fileRequest?.tagIds.length) {
+              const validTags = await tx
+                .select({ id: tags.id })
+                .from(tags)
+                .where(and(inArray(tags.id, fileRequest.tagIds), eq(tags.userId, fileRequest.userId)));
+              if (validTags.length) {
+                await tx
+                  .insert(filesToTags)
+                  .values(validTags.map((tag) => ({ fileId: created.id, tagId: tag.id })))
+                  .onConflictDoNothing();
+              }
+            }
+
             if (!data.userId) throw new ApiError(9005);
             const [incomplete] = await tx
               .insert(incompleteFiles)
@@ -308,6 +335,16 @@ export default typedPlugin(
                   raw: `${domain}${formatRootUrl('/raw', file.name)}`,
                   returned: responseUrl,
                 },
+                ...(fileRequest
+                  ? {
+                      fileRequest: {
+                        id: fileRequest.id,
+                        name: fileRequest.name,
+                        route: fileRequest.route,
+                        vanity: fileRequest.vanity,
+                      },
+                    }
+                  : {}),
               });
             },
           });

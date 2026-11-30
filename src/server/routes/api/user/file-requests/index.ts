@@ -10,7 +10,8 @@ import {
   type FileRequest,
 } from '@/lib/db/models/fileRequest';
 import { getFolderMetadata } from '@/lib/db/models/folder';
-import { fileRequests } from '@/lib/db/schema';
+import { fileRequests, tags } from '@/lib/db/schema';
+import { and, eq, inArray } from 'drizzle-orm';
 import {
   discordComponentEmbedSchema,
   discordFileRequestPreviewModeSchema,
@@ -72,8 +73,10 @@ export const fileRequestInputSchema = z.object({
   enabled: z.boolean().optional(),
   showReceivedFiles: z.boolean().optional(),
   allowUploaderInfo: z.boolean().optional(),
+  allowUploadOptions: z.boolean().optional(),
   discordPreviewMode: discordFileRequestPreviewModeSchema.optional(),
   discordComponentEmbed: discordComponentEmbedSchema.nullish(),
+  tagIds: z.array(z.string()).max(50).optional(),
   password: z.string().max(256).nullish(),
   expiresAt: z.coerce.date().nullish(),
   maxFiles: z.number().int().min(1).max(1000).nullish(),
@@ -148,6 +151,16 @@ export default typedPlugin(
           req.user,
         );
 
+        const requestedTagIds = [...new Set(req.body.tagIds ?? [])];
+        const validTagIds = requestedTagIds.length
+          ? (
+              await db
+                .select({ id: tags.id })
+                .from(tags)
+                .where(and(inArray(tags.id, requestedTagIds), eq(tags.userId, req.user.id)))
+            ).map((tag) => tag.id)
+          : [];
+
         const [created] = await db
           .insert(fileRequests)
           .values({
@@ -159,6 +172,7 @@ export default typedPlugin(
             enabled: req.body.enabled ?? true,
             showReceivedFiles: req.body.showReceivedFiles ?? false,
             allowUploaderInfo: req.body.allowUploaderInfo ?? false,
+            allowUploadOptions: req.body.allowUploadOptions ?? true,
             discordPreviewMode: req.body.discordPreviewMode ?? 'default',
             discordComponentEmbed:
               req.body.discordPreviewMode === 'components' ? (req.body.discordComponentEmbed ?? null) : null,
@@ -168,6 +182,7 @@ export default typedPlugin(
             maxBytes: req.body.maxBytes,
             closeAtBytes: req.body.closeAtBytes,
             allowedTypes: normalizeAllowedTypes(req.body.allowedTypes ?? []),
+            tagIds: validTagIds,
             folderId: req.body.folderId,
           })
           .returning({ id: fileRequests.id });

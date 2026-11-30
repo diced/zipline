@@ -34,10 +34,12 @@ export default function UploadFile({
   title,
   folder,
   fileRequest,
+  hideOptions,
 }: {
   title?: string;
   folder?: string;
   fileRequest?: boolean;
+  hideOptions?: boolean;
 }) {
   const { t } = useTranslation('upload');
   const theme = useMantineTheme();
@@ -225,7 +227,9 @@ export default function UploadFile({
         >
           {t('actions.clearAll')}
         </Button>
-        <UploadOptionsButton folder={folder} fileRequest={fileRequest} numFiles={files.length} />
+        {!hideOptions && (
+          <UploadOptionsButton folder={folder} fileRequest={fileRequest} numFiles={files.length} />
+        )}
         <Button
           variant='outline'
           leftSection={<IconUpload size='1rem' />}

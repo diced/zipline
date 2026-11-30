@@ -4,7 +4,10 @@ import { onUpload as discordOnUpload, onShorten as discordOnShorten } from './di
 
 const logger = log('webhooks').c('http');
 
-export async function onUpload(config: Config, { user, file, link }: Parameters<typeof discordOnUpload>[1]) {
+export async function onUpload(
+  config: Config,
+  { user, file, link, fileRequest }: Parameters<typeof discordOnUpload>[1],
+) {
   if (!config.httpWebhook.onUpload) return;
   if (!URL.canParse(config.httpWebhook.onUpload)) {
     logger.debug('invalid url for http onUpload');
@@ -20,6 +23,7 @@ export async function onUpload(config: Config, { user, file, link }: Parameters<
       user: safeUser,
       file: safeFile,
       link,
+      ...(fileRequest ? { fileRequest } : {}),
     },
   };
 

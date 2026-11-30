@@ -31,10 +31,12 @@ import {
   Image,
   InputBase,
   Modal,
+  MultiSelect,
   NumberInput,
   Pagination,
   Paper,
   PasswordInput,
+  SegmentedControl,
   Select,
   SimpleGrid,
   Skeleton,
@@ -61,6 +63,7 @@ import {
   IconExternalLink,
   IconFileArrowRight,
   IconFiles,
+  IconFileZip,
   IconFilter,
   IconFolderPlus,
   IconKey,
@@ -70,6 +73,8 @@ import {
   IconPlayerPlay,
   IconPlus,
   IconQrcode,
+  IconSearch,
+  IconTag,
   IconTextCaption,
   IconTrash,
 } from '@tabler/icons-react';
@@ -94,8 +99,10 @@ type FormValues = {
   enabled: boolean;
   showReceivedFiles: boolean;
   allowUploaderInfo: boolean;
+  allowUploadOptions: boolean;
   discordPreviewMode: DiscordFileRequestPreviewMode;
   discordComponentEmbed: DiscordComponentEmbed;
+  tagIds: string[];
   password: string;
   removePassword: boolean;
   expiresEnabled: boolean;
@@ -138,8 +145,10 @@ const initialValues: FormValues = {
   enabled: true,
   showReceivedFiles: false,
   allowUploaderInfo: false,
+  allowUploadOptions: true,
   discordPreviewMode: 'default',
   discordComponentEmbed: defaultDiscordFileRequestComponentEmbed(),
+  tagIds: [],
   password: '',
   removePassword: false,
   expiresEnabled: false,
@@ -160,12 +169,15 @@ export default function DashboardFileRequests() {
   const { t } = useTranslation(['fileRequests', 'common']);
   const { data, error, isLoading, mutate } = useSWR<FileRequestList>('/api/user/file-requests');
   const { data: folders } = useFolders();
+  const { data: userTags } = useSWR<Extract<Response['/api/user/tags'], any[]>>('/api/user/tags');
   const [searchParams, setSearchParams] = useSearchParams();
   const preselectedFolderParam = searchParams.get('folder');
   const [editing, setEditing] = useState<FileRequest | null>(null);
   const [viewing, setViewing] = useState<FileRequest | null>(null);
   const [qrTarget, setQrTarget] = useState<{ name: string; url: string; dataUrl: string } | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [filesPage, setFilesPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(() => !!preselectedFolderParam);
   const [now] = useState(() => new Date());
@@ -296,8 +308,10 @@ export default function DashboardFileRequests() {
       enabled: request.enabled,
       showReceivedFiles: request.showReceivedFiles,
       allowUploaderInfo: request.allowUploaderInfo,
+      allowUploadOptions: request.allowUploadOptions ?? true,
       discordPreviewMode: request.discordPreviewMode ?? 'default',
       discordComponentEmbed: request.discordComponentEmbed ?? defaultDiscordFileRequestComponentEmbed(),
+      tagIds: request.tagIds ?? [],
       password: '',
       removePassword: false,
       expiresEnabled: request.expiresAt !== null,
@@ -327,11 +341,13 @@ export default function DashboardFileRequests() {
       enabled: values.enabled,
       showReceivedFiles: values.showReceivedFiles,
       allowUploaderInfo: values.allowUploaderInfo,
+      allowUploadOptions: values.allowUploadOptions,
       discordPreviewMode: values.discordPreviewMode,
       discordComponentEmbed:
         values.discordPreviewMode === 'components'
           ? { ...values.discordComponentEmbed, enabled: true }
           : null,
+      tagIds: values.tagIds,
       expiresAt: values.expiresEnabled ? (values.expiresAt?.toISOString() ?? null) : null,
       maxFiles: values.maxFilesEnabled && values.maxFiles !== '' ? Number(values.maxFiles) : null,
       maxBytes:
@@ -444,9 +460,23 @@ export default function DashboardFileRequests() {
           <Text size='sm' c='dimmed'>
             {viewing ? `${viewing.route}/${viewing.vanity ?? viewing.id}` : ''}
           </Text>
-          <Text size='sm' c='dimmed'>
-            {t('viewFiles.found', { count: viewingFiles?.total ?? viewing?.receivedFiles ?? 0 })}
-          </Text>
+          <Group gap='sm'>
+            {viewing && (viewingFiles?.total ?? viewing.receivedFiles) > 0 && (
+              <Button
+                component='a'
+                href={`/api/user/file-requests/${viewing.id}/export`}
+                target='_blank'
+                variant='outline'
+                size='compact-sm'
+                leftSection={<IconFileZip size='1rem' />}
+              >
+                {t('downloadZip')}
+              </Button>
+            )}
+            <Text size='sm' c='dimmed'>
+              {t('viewFiles.found', { count: viewingFiles?.total ?? viewing?.receivedFiles ?? 0 })}
+            </Text>
+          </Group>
         </Group>
       </Modal>
 
@@ -710,6 +740,23 @@ export default function DashboardFileRequests() {
             />
 
             <Switch
+              label={t('form.allowUploadOptions')}
+              description={t('form.allowUploadOptionsHelp')}
+              {...form.getInputProps('allowUploadOptions', { type: 'checkbox' })}
+            />
+
+            <MultiSelect
+              label={t('form.autoTags')}
+              description={t('form.autoTagsHelp')}
+              placeholder={t('form.autoTagsPlaceholder')}
+              leftSection={<IconTag size='1rem' />}
+              data={(userTags ?? []).map((tag) => ({ value: tag.id, label: tag.name }))}
+              searchable
+              clearable
+              {...form.getInputProps('tagIds')}
+            />
+
+            <Switch
               label={t('form.enabled')}
               description={t('form.enabledHelp')}
               {...form.getInputProps('enabled', { type: 'checkbox' })}
@@ -811,167 +858,240 @@ export default function DashboardFileRequests() {
           <Skeleton h={190} />
         </SimpleGrid>
       ) : data?.length ? (
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }}>
-          {data.map((request) => {
+        (() => {
+          const query = searchQuery.trim().toLowerCase();
+          const filtered = data.filter((request) => {
             const expired = !!request.expiresAt && new Date(request.expiresAt) <= now;
             const full =
               (request.maxFiles !== null && request.receivedFiles >= request.maxFiles) ||
               (request.closeAtBytes !== null && request.receivedBytes >= request.closeAtBytes);
-            const open = request.enabled && !expired && !full;
-            const url = `${window.location.origin}${request.route}/${request.vanity ?? request.id}`;
-            const closingRules = [
-              request.maxFiles !== null ? t('card.closesAfterFiles', { count: request.maxFiles }) : null,
-              request.closeAtBytes !== null
-                ? t('card.closesAfterSize', { size: bytes(request.closeAtBytes) })
-                : null,
-              request.expiresAt
-                ? t('card.closesAt', { date: new Date(request.expiresAt).toLocaleString() })
-                : null,
-            ].filter(Boolean);
+            const status =
+              request.enabled && !expired && !full ? 'open' : expired ? 'expired' : full ? 'full' : 'closed';
+            if (statusFilter !== 'all' && status !== statusFilter) return false;
+            if (!query) return true;
             return (
-              <Paper
-                withBorder
-                p='sm'
-                key={request.id}
-                style={{ cursor: request.receivedFiles > 0 ? 'pointer' : undefined }}
-                onClick={() => {
-                  if (request.receivedFiles > 0) {
-                    setViewing(request);
-                    setFilesPage(1);
-                  }
-                }}
-              >
-                <Group justify='space-between' align='flex-start' wrap='nowrap'>
-                  <div style={{ minWidth: 0 }}>
-                    <Group gap='xs'>
-                      <Text fw={700} truncate>
-                        {request.name}
-                      </Text>
-                      <Badge color={open ? 'green' : 'gray'} variant='light'>
-                        {t(
-                          open
-                            ? 'status.open'
-                            : expired
-                              ? 'status.expired'
-                              : full
-                                ? 'status.full'
-                                : 'status.closed',
-                        )}
-                      </Badge>
-                    </Group>
-                    {request.description && (
-                      <Text c='dimmed' size='sm' lineClamp={1} mt={4}>
-                        {request.description}
-                      </Text>
-                    )}
-                  </div>
-                  <Group gap={4} wrap='nowrap' onClick={(e) => e.stopPropagation()}>
-                    <Tooltip label={t(request.enabled ? 'pause' : 'resume')}>
-                      <ActionIcon
-                        variant='subtle'
-                        color={request.enabled ? 'yellow' : 'green'}
-                        loading={togglingId === request.id}
-                        onClick={() => void toggleEnabled(request)}
-                        aria-label={t(request.enabled ? 'pause' : 'resume')}
-                      >
-                        {request.enabled ? <IconPlayerPause size='1rem' /> : <IconPlayerPlay size='1rem' />}
-                      </ActionIcon>
-                    </Tooltip>
-                    <Tooltip label={t('qrCode')}>
-                      <ActionIcon
-                        variant='subtle'
-                        onClick={() => void openQr(request, url)}
-                        aria-label={t('qrCode')}
-                      >
-                        <IconQrcode size='1rem' />
-                      </ActionIcon>
-                    </Tooltip>
-                    <Tooltip label={t('openLink')}>
-                      <ActionIcon
-                        component='a'
-                        href={url}
-                        target='_blank'
-                        rel='noreferrer'
-                        variant='subtle'
-                        aria-label={t('openLink')}
-                      >
-                        <IconExternalLink size='1rem' />
-                      </ActionIcon>
-                    </Tooltip>
-                    <CopyButton value={url}>
-                      {({ copied, copy }) => (
-                        <Tooltip label={t(copied ? 'copied' : 'copy')}>
-                          <ActionIcon variant='subtle' onClick={copy} aria-label={t('copy')}>
-                            {copied ? <IconCheck size='1rem' /> : <IconClipboardCopy size='1rem' />}
-                          </ActionIcon>
-                        </Tooltip>
-                      )}
-                    </CopyButton>
-                    <Tooltip label={t('edit')}>
-                      <ActionIcon variant='subtle' onClick={() => openEdit(request)} aria-label={t('edit')}>
-                        <IconEdit size='1rem' />
-                      </ActionIcon>
-                    </Tooltip>
-                    <Tooltip label={t('delete.button')}>
-                      <ActionIcon
-                        color='red'
-                        variant='subtle'
-                        onClick={() => remove(request)}
-                        aria-label={t('delete.button')}
-                      >
-                        <IconTrash size='1rem' />
-                      </ActionIcon>
-                    </Tooltip>
-                  </Group>
-                </Group>
-
-                <SimpleGrid cols={2} mt='sm' spacing='xs'>
-                  <div>
-                    <Text c='dimmed' size='xs'>
-                      {t('receivedFiles')}
-                    </Text>
-                    <Text fw={600}>
-                      {request.receivedFiles}
-                      {request.maxFiles ? ` / ${request.maxFiles}` : ''}
-                    </Text>
-                  </div>
-                  <div>
-                    <Text c='dimmed' size='xs'>
-                      {t('receivedSize')}
-                    </Text>
-                    <Text fw={600}>
-                      {bytes(request.receivedBytes)}
-                      {request.maxBytes || request.closeAtBytes
-                        ? ` / ${bytes((request.maxBytes ?? request.closeAtBytes)!)}`
-                        : ''}
-                    </Text>
-                  </div>
-                  <div>
-                    <Text c='dimmed' size='xs'>
-                      {t('destination')}
-                    </Text>
-                    <Text size='sm'>{request.folderName ?? t('form.rootFolder')}</Text>
-                  </div>
-                  <div>
-                    <Text c='dimmed' size='xs'>
-                      {t('protection')}
-                    </Text>
-                    <Text size='sm'>
-                      {request.passwordProtected ? t('passwordProtected') : t('linkOnly')}
-                    </Text>
-                  </div>
-                </SimpleGrid>
-                <Divider my='sm' />
-                <Group gap={6} wrap='nowrap' align='flex-start'>
-                  <IconClock size='0.9rem' style={{ flex: '0 0 auto', marginTop: 2 }} />
-                  <Text c='dimmed' size='xs' lineClamp={2}>
-                    {closingRules.length ? closingRules.join(` ${t('card.or')} `) : t('card.manualClose')}
-                  </Text>
-                </Group>
-              </Paper>
+              request.name.toLowerCase().includes(query) ||
+              (request.vanity ?? '').toLowerCase().includes(query) ||
+              (request.folderName ?? '').toLowerCase().includes(query) ||
+              request.route.toLowerCase().includes(query)
             );
-          })}
-        </SimpleGrid>
+          });
+
+          return (
+            <>
+              <Group justify='space-between' mb='md' gap='sm' wrap='wrap'>
+                <TextInput
+                  placeholder={t('searchPlaceholder')}
+                  leftSection={<IconSearch size='1rem' />}
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.currentTarget.value)}
+                  style={{ flex: '1 1 240px', maxWidth: 360 }}
+                />
+                <SegmentedControl
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  data={[
+                    { value: 'all', label: t('filterAll') },
+                    { value: 'open', label: t('status.open') },
+                    { value: 'closed', label: t('status.closed') },
+                    { value: 'expired', label: t('status.expired') },
+                    { value: 'full', label: t('status.full') },
+                  ]}
+                />
+              </Group>
+
+              {filtered.length ? (
+                <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }}>
+                  {filtered.map((request) => {
+                    const expired = !!request.expiresAt && new Date(request.expiresAt) <= now;
+                    const full =
+                      (request.maxFiles !== null && request.receivedFiles >= request.maxFiles) ||
+                      (request.closeAtBytes !== null && request.receivedBytes >= request.closeAtBytes);
+                    const open = request.enabled && !expired && !full;
+                    const url = `${window.location.origin}${request.route}/${request.vanity ?? request.id}`;
+                    const closingRules = [
+                      request.maxFiles !== null
+                        ? t('card.closesAfterFiles', { count: request.maxFiles })
+                        : null,
+                      request.closeAtBytes !== null
+                        ? t('card.closesAfterSize', { size: bytes(request.closeAtBytes) })
+                        : null,
+                      request.expiresAt
+                        ? t('card.closesAt', { date: new Date(request.expiresAt).toLocaleString() })
+                        : null,
+                    ].filter(Boolean);
+                    return (
+                      <Paper
+                        withBorder
+                        p='sm'
+                        key={request.id}
+                        style={{ cursor: request.receivedFiles > 0 ? 'pointer' : undefined }}
+                        onClick={() => {
+                          if (request.receivedFiles > 0) {
+                            setViewing(request);
+                            setFilesPage(1);
+                          }
+                        }}
+                      >
+                        <Group justify='space-between' align='flex-start' wrap='nowrap'>
+                          <div style={{ minWidth: 0 }}>
+                            <Group gap='xs'>
+                              <Text fw={700} truncate>
+                                {request.name}
+                              </Text>
+                              <Badge color={open ? 'green' : 'gray'} variant='light'>
+                                {t(
+                                  open
+                                    ? 'status.open'
+                                    : expired
+                                      ? 'status.expired'
+                                      : full
+                                        ? 'status.full'
+                                        : 'status.closed',
+                                )}
+                              </Badge>
+                            </Group>
+                            {request.description && (
+                              <Text c='dimmed' size='sm' lineClamp={1} mt={4}>
+                                {request.description}
+                              </Text>
+                            )}
+                          </div>
+                          <Group gap={4} wrap='nowrap' onClick={(e) => e.stopPropagation()}>
+                            <Tooltip label={t(request.enabled ? 'pause' : 'resume')}>
+                              <ActionIcon
+                                variant='subtle'
+                                color={request.enabled ? 'yellow' : 'green'}
+                                loading={togglingId === request.id}
+                                onClick={() => void toggleEnabled(request)}
+                                aria-label={t(request.enabled ? 'pause' : 'resume')}
+                              >
+                                {request.enabled ? (
+                                  <IconPlayerPause size='1rem' />
+                                ) : (
+                                  <IconPlayerPlay size='1rem' />
+                                )}
+                              </ActionIcon>
+                            </Tooltip>
+                            <Tooltip label={t('qrCode')}>
+                              <ActionIcon
+                                variant='subtle'
+                                onClick={() => void openQr(request, url)}
+                                aria-label={t('qrCode')}
+                              >
+                                <IconQrcode size='1rem' />
+                              </ActionIcon>
+                            </Tooltip>
+                            <Tooltip label={t('openLink')}>
+                              <ActionIcon
+                                component='a'
+                                href={url}
+                                target='_blank'
+                                rel='noreferrer'
+                                variant='subtle'
+                                aria-label={t('openLink')}
+                              >
+                                <IconExternalLink size='1rem' />
+                              </ActionIcon>
+                            </Tooltip>
+                            <CopyButton value={url}>
+                              {({ copied, copy }) => (
+                                <Tooltip label={t(copied ? 'copied' : 'copy')}>
+                                  <ActionIcon variant='subtle' onClick={copy} aria-label={t('copy')}>
+                                    {copied ? <IconCheck size='1rem' /> : <IconClipboardCopy size='1rem' />}
+                                  </ActionIcon>
+                                </Tooltip>
+                              )}
+                            </CopyButton>
+                            <Tooltip label={t('edit')}>
+                              <ActionIcon
+                                variant='subtle'
+                                onClick={() => openEdit(request)}
+                                aria-label={t('edit')}
+                              >
+                                <IconEdit size='1rem' />
+                              </ActionIcon>
+                            </Tooltip>
+                            <Tooltip label={t('delete.button')}>
+                              <ActionIcon
+                                color='red'
+                                variant='subtle'
+                                onClick={() => remove(request)}
+                                aria-label={t('delete.button')}
+                              >
+                                <IconTrash size='1rem' />
+                              </ActionIcon>
+                            </Tooltip>
+                          </Group>
+                        </Group>
+
+                        <SimpleGrid cols={2} mt='sm' spacing='xs'>
+                          <div>
+                            <Text c='dimmed' size='xs'>
+                              {t('receivedFiles')}
+                            </Text>
+                            <Text fw={600}>
+                              {request.receivedFiles}
+                              {request.maxFiles ? ` / ${request.maxFiles}` : ''}
+                            </Text>
+                          </div>
+                          <div>
+                            <Text c='dimmed' size='xs'>
+                              {t('receivedSize')}
+                            </Text>
+                            <Text fw={600}>
+                              {bytes(request.receivedBytes)}
+                              {request.maxBytes || request.closeAtBytes
+                                ? ` / ${bytes((request.maxBytes ?? request.closeAtBytes)!)}`
+                                : ''}
+                            </Text>
+                          </div>
+                          <div>
+                            <Text c='dimmed' size='xs'>
+                              {t('destination')}
+                            </Text>
+                            <Text size='sm'>{request.folderName ?? t('form.rootFolder')}</Text>
+                          </div>
+                          <div>
+                            <Text c='dimmed' size='xs'>
+                              {t('protection')}
+                            </Text>
+                            <Text size='sm'>
+                              {request.passwordProtected ? t('passwordProtected') : t('linkOnly')}
+                            </Text>
+                          </div>
+                        </SimpleGrid>
+                        <Divider my='sm' />
+                        <Group gap={6} wrap='nowrap' align='flex-start'>
+                          <IconClock size='0.9rem' style={{ flex: '0 0 auto', marginTop: 2 }} />
+                          <Text c='dimmed' size='xs' lineClamp={2}>
+                            {closingRules.length
+                              ? closingRules.join(` ${t('card.or')} `)
+                              : t('card.manualClose')}
+                          </Text>
+                        </Group>
+                      </Paper>
+                    );
+                  })}
+                </SimpleGrid>
+              ) : (
+                <Stack align='center' py={40} gap='xs'>
+                  <Text c='dimmed'>{t('noMatches')}</Text>
+                  <Button
+                    variant='subtle'
+                    size='compact-sm'
+                    onClick={() => {
+                      setSearchQuery('');
+                      setStatusFilter('all');
+                    }}
+                  >
+                    {t('clearFilters')}
+                  </Button>
+                </Stack>
+              )}
+            </>
+          );
+        })()
       ) : (
         <Stack align='center' py={60} gap='xs'>
           <IconFileArrowRight size='2.5rem' stroke={1.5} />

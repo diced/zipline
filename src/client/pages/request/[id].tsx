@@ -124,6 +124,7 @@ export function Component() {
       id: request.id,
       token,
       allowedTypes: request.allowedTypes,
+      allowUploadOptions: request.allowUploadOptions,
       remainingFiles,
       remainingBytes,
       ...(request.allowUploaderInfo && uploaderName.trim() ? { uploaderName: uploaderName.trim() } : {}),
@@ -132,6 +133,7 @@ export function Component() {
     [
       request.id,
       request.allowedTypes,
+      request.allowUploadOptions,
       request.allowUploaderInfo,
       token,
       remainingFiles,
@@ -309,7 +311,11 @@ export function Component() {
               )}
               <ConfigProvider data={{ config: config as unknown as SafeConfig, codeMap: [] }}>
                 <FileUploadProvider fileRequest={uploadRequest} onUploadComplete={handleUploadComplete}>
-                  <UploadFile title={t('public.uploadTitle')} fileRequest />
+                  <UploadFile
+                    title={t('public.uploadTitle')}
+                    fileRequest
+                    hideOptions={!request.allowUploadOptions}
+                  />
                 </FileUploadProvider>
               </ConfigProvider>
             </Paper>

@@ -33,6 +33,11 @@ export type WebhooksExecuteBody = {
         video?: {
           url?: string;
         } | null;
+        fields?: {
+          name: string;
+          value: string;
+          inline?: boolean;
+        }[];
       }[]
     | null;
 };
@@ -79,12 +84,24 @@ export function buildResponse(
   content: ReturnType<typeof parseContent>,
   file?: File,
   url?: Partial<Url>,
+  fileRequest?: ParseValue['fileRequest'],
 ): WebhooksExecuteBody | null {
   if (!content) return null;
   if (!file && !url) return null;
 
   const image = file ? file.type.startsWith('image/') : false;
   const video = file ? file.type.startsWith('video/') : false;
+  const fields: { name: string; value: string; inline?: boolean }[] = [];
+
+  if (fileRequest) {
+    fields.push({ name: 'File Request', value: fileRequest.name, inline: true });
+  }
+  if (file?.uploaderName) {
+    fields.push({ name: 'Uploaded By', value: file.uploaderName, inline: true });
+  }
+  if (file?.uploaderNote) {
+    fields.push({ name: 'Note', value: file.uploaderNote.slice(0, 1024), inline: false });
+  }
 
   return {
     username: content.username,
@@ -105,6 +122,7 @@ export function buildResponse(
             thumbnail: image && content.embed.thumbnail ? { url: content.raw } : null,
             image: image && content.embed.imageOrVideo ? { url: content.raw } : null,
             video: video && content.embed.imageOrVideo ? { url: content.raw } : null,
+            ...(fields.length ? { fields } : {}),
           },
         ]
       : null,
@@ -113,7 +131,12 @@ export function buildResponse(
 
 export async function onUpload(
   config: Config,
-  { user, file, link }: { user: User; file: File; link: ParseValue['link'] },
+  {
+    user,
+    file,
+    link,
+    fileRequest,
+  }: { user: User; file: File; link: ParseValue['link']; fileRequest?: ParseValue['fileRequest'] },
 ) {
   if (!config.discord?.onUpload) return logger.debug('no onUpload config, no webhook executed');
 
@@ -122,10 +145,16 @@ export async function onUpload(
 
   const metrics = await parserMetrics(user.id);
 
-  const content = parseContent(config, config.discord?.onUpload, { user, file, link, ...metrics });
+  const content = parseContent(config, config.discord?.onUpload, {
+    user,
+    file,
+    link,
+    fileRequest,
+    ...metrics,
+  });
   if (!content) return logger.debug('no content somehow, no webhook executed');
 
-  const response = buildResponse(content, file);
+  const response = buildResponse(content, file, undefined, fileRequest);
   if (!response) return logger.debug('no response somehow, no webhook executed');
   logger.c('onUpload').debug('sending webhook', { response: JSON.stringify(response) });
 
