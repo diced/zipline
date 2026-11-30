@@ -65,6 +65,8 @@ const sizeUnits = {
   TB: 1024 ** 4,
 } as const;
 
+const MAX_SAFE_BYTES = Number.MAX_SAFE_INTEGER;
+
 type SizeUnit = keyof typeof sizeUnits;
 
 type FormValues = {
@@ -82,7 +84,7 @@ type FormValues = {
   password: string;
   removePassword: boolean;
   expiresEnabled: boolean;
-  expiresAt: Date | null;
+  expiresAt: Date | string | null;
   maxFilesEnabled: boolean;
   maxFiles: number | string;
   storageLimitEnabled: boolean;
@@ -232,24 +234,46 @@ function FileRequestForm({
         const trimmed = value.trim();
         return !trimmed || isValidFileRequestVanity(trimmed) ? null : t('form.vanityInvalid');
       },
-      maxFiles: (value, values) => (values.maxFilesEnabled && value === '' ? t('form.limitRequired') : null),
-      storageLimit: (value, values) =>
-        values.storageLimitEnabled && value === '' ? t('form.limitRequired') : null,
+      maxFiles: (value, values) => {
+        if (!values.maxFilesEnabled) return null;
+        if (value === '') return t('form.limitRequired');
+        const num = Number(value);
+        if (!Number.isInteger(num) || num < 1 || num > 1000) return t('form.maxFilesRange');
+        return null;
+      },
+      storageLimit: (value, values) => {
+        if (!values.storageLimitEnabled) return null;
+        if (value === '') return t('form.limitRequired');
+        const total = Math.round(Number(value) * sizeUnits[values.storageLimitUnit]);
+        if (!Number.isFinite(total) || total < 1 || total > MAX_SAFE_BYTES) return t('form.sizeTooLarge');
+        return null;
+      },
       closeSize: (value, values) => {
-        if (values.closeSizeEnabled && value === '') return t('form.limitRequired');
+        if (!values.closeSizeEnabled) return null;
+        if (value === '') return t('form.limitRequired');
+        const closeBytes = Math.round(Number(value) * sizeUnits[values.closeSizeUnit]);
+        if (!Number.isFinite(closeBytes) || closeBytes < 1 || closeBytes > MAX_SAFE_BYTES)
+          return t('form.sizeTooLarge');
         if (
-          values.closeSizeEnabled &&
           values.storageLimitEnabled &&
-          value !== '' &&
           values.storageLimit !== '' &&
-          Number(value) * sizeUnits[values.closeSizeUnit] >
-            Number(values.storageLimit) * sizeUnits[values.storageLimitUnit]
+          closeBytes > Math.round(Number(values.storageLimit) * sizeUnits[values.storageLimitUnit])
         )
           return t('form.closeSizeAboveLimit');
         return null;
       },
-      expiresAt: (value, values) =>
-        values.expiresEnabled && value === null ? t('form.expirationRequired') : null,
+      expiresAt: (value, values) => {
+        if (!values.expiresEnabled) return null;
+        if (value === null || value === '') return t('form.expirationRequired');
+        const parsed = new Date(value);
+        if (Number.isNaN(parsed.getTime())) return t('form.expirationRequired');
+        const unchanged =
+          editing?.expiresAt !== null &&
+          editing?.expiresAt !== undefined &&
+          parsed.getTime() === new Date(editing.expiresAt).getTime();
+        if (!unchanged && parsed <= new Date()) return t('form.expirationFuture');
+        return null;
+      },
     },
   });
 
@@ -262,6 +286,7 @@ function FileRequestForm({
   }, [form.values.folderId, folderOptions, editing, t]);
 
   const submit = form.onSubmit(async (values) => {
+    const expiresDate = values.expiresAt ? new Date(values.expiresAt) : null;
     const payload = {
       name: values.name.trim(),
       route: normalizeFileRequestRoute(values.route),
@@ -277,7 +302,10 @@ function FileRequestForm({
           ? { ...values.discordComponentEmbed, enabled: true }
           : null,
       tagIds: values.tagIds,
-      expiresAt: values.expiresEnabled ? (values.expiresAt?.toISOString() ?? null) : null,
+      expiresAt:
+        values.expiresEnabled && expiresDate && !Number.isNaN(expiresDate.getTime())
+          ? expiresDate.toISOString()
+          : null,
       maxFiles: values.maxFilesEnabled && values.maxFiles !== '' ? Number(values.maxFiles) : null,
       maxBytes:
         values.storageLimitEnabled && values.storageLimit !== ''
@@ -431,6 +459,7 @@ function FileRequestForm({
                   placeholder={t('form.sizePlaceholder')}
                   leftSection={<IconDatabase size='1rem' />}
                   min={0.01}
+                  max={Math.floor(MAX_SAFE_BYTES / sizeUnits[form.values.storageLimitUnit])}
                   decimalScale={2}
                   style={{ flex: 1 }}
                   {...form.getInputProps('storageLimit')}
@@ -480,6 +509,7 @@ function FileRequestForm({
                   placeholder={t('form.sizePlaceholder')}
                   leftSection={<IconDatabase size='1rem' />}
                   min={0.01}
+                  max={Math.floor(MAX_SAFE_BYTES / sizeUnits[form.values.closeSizeUnit])}
                   decimalScale={2}
                   style={{ flex: 1 }}
                   {...form.getInputProps('closeSize')}

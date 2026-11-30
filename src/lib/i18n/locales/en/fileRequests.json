@@ -66,8 +66,11 @@
     "vanityPlaceholder": "wedding-photos",
     "vanityInvalid": "Use only letters, numbers, hyphens, and underscores",
     "limitRequired": "Enter a limit or turn this condition off",
+    "maxFilesRange": "Enter a number between 1 and 1000",
+    "sizeTooLarge": "Size exceeds the maximum allowed limit",
     "closeSizeAboveLimit": "The closing size must be at or below the storage limit",
     "expirationRequired": "Choose a closing date or turn this condition off",
+    "expirationFuture": "Expiration must be in the future",
     "sections": {
       "limits": "Limits & closing",
       "limitsHelp": "Storage limits block extra uploads. Close conditions turn the link off.",

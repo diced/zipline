@@ -212,7 +212,7 @@ export function Component() {
   const needsUnlock = !unlocked && (request.open || request.showReceivedFiles);
 
   return (
-    <>
+    <ConfigProvider data={{ config: config as unknown as SafeConfig, codeMap: [] }}>
       {request.showReceivedFiles && unlocked && (
         <Suspense fallback={null}>
           <FileViewer
@@ -353,15 +353,13 @@ export function Component() {
                   />
                 </SimpleGrid>
               )}
-              <ConfigProvider data={{ config: config as unknown as SafeConfig, codeMap: [] }}>
-                <FileUploadProvider fileRequest={uploadRequest} onUploadComplete={handleUploadComplete}>
-                  <UploadFile
-                    title={t('public.uploadTitle')}
-                    fileRequest
-                    hideOptions={!request.allowUploadOptions}
-                  />
-                </FileUploadProvider>
-              </ConfigProvider>
+              <FileUploadProvider fileRequest={uploadRequest} onUploadComplete={handleUploadComplete}>
+                <UploadFile
+                  title={t('public.uploadTitle')}
+                  fileRequest
+                  hideOptions={!request.allowUploadOptions}
+                />
+              </FileUploadProvider>
             </Paper>
           ) : null}
 
@@ -419,7 +417,7 @@ export function Component() {
           </Text>
         </Stack>
       </Container>
-    </>
+    </ConfigProvider>
   );
 }
 
