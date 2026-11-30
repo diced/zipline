@@ -29,12 +29,24 @@
     "full": "Full"
   },
   "card": {
+    "created": "Created",
     "closesAfterFiles_one": "after {{count}} file",
     "closesAfterFiles_other": "after {{count}} files",
     "closesAfterSize": "after {{size}} total",
     "closesAt": "on {{date}}",
     "manualClose": "Stays open until you close it",
     "or": "or"
+  },
+  "menu": {
+    "viewFiles": "View files"
+  },
+  "table": {
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "link": "Link",
+      "created": "Created"
+    }
   },
   "empty": {
     "title": "No file requests",

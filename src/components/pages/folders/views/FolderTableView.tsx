@@ -19,7 +19,7 @@ import {
 import { DataTable, DataTableSortStatus } from 'mantine-datatable';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import useSWR from 'swr';
 import { copyFolderUrl, editFolderVisibility } from '../actions';
 import DeleteFolderModal from '../modals/DeleteFolderModal';
@@ -46,10 +46,11 @@ function FolderDotsMenu({
   setEditNameOpen: (folder: Folder) => void;
 }) {
   const { t } = useTranslation(['folders', 'common']);
+  const navigate = useNavigate();
   const [opened, setOpened] = useState(false);
 
   return (
-    <Menu shadow='md' width={200} opened={opened} onChange={setOpened}>
+    <Menu withinPortal shadow='md' width={200} opened={opened} onChange={setOpened}>
       <Menu.Target>
         <Tooltip label={t('menu.moreActions')}>
           <ActionIcon onClick={withoutPropagation(() => setOpened((o) => !o))}>
@@ -90,9 +91,10 @@ function FolderDotsMenu({
         </Menu.Item>
         <Menu.Item
           leftSection={<IconFileArrowRight size='1rem' />}
-          component={Link}
-          to={`/dashboard/requests?folder=${folder.id}`}
-          onClick={withoutPropagation(() => {})}
+          onClick={withoutPropagation(() => {
+            setOpened(false);
+            navigate(`/dashboard/requests?folder=${folder.id}`);
+          })}
         >
           {t('menu.createFileRequest')}
         </Menu.Item>

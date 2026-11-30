@@ -17,7 +17,7 @@ import {
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { copyFolderUrl, editFolderVisibility } from './actions';
 import DeleteFolderModal from './modals/DeleteFolderModal';
 import EditFolderNameModal from './modals/EditFolderNameModal';
@@ -34,6 +34,7 @@ export default function FolderCard({
 }) {
   const { t } = useTranslation(['folders', 'common']);
   const clipboard = useClipboard();
+  const navigate = useNavigate();
 
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -107,9 +108,7 @@ export default function FolderCard({
                 </Menu.Item>
                 <Menu.Item
                   leftSection={<IconFileArrowRight size='1rem' />}
-                  component={Link}
-                  to={`/dashboard/requests?folder=${folder.id}`}
-                  onClick={withoutPropagation(() => {})}
+                  onClick={withoutPropagation(() => navigate(`/dashboard/requests?folder=${folder.id}`))}
                 >
                   {t('menu.createFileRequest')}
                 </Menu.Item>
