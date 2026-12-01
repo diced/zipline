@@ -95,7 +95,9 @@
     "deletesAt": "Deletes at",
     "views": "Views",
     "originalName": "Original Name",
-    "anonymous": "Anonymous"
+    "anonymous": "Anonymous",
+    "uploaderName": "Uploaded by",
+    "uploaderNote": "Uploader note"
   },
   "details": {
     "title": "Details",

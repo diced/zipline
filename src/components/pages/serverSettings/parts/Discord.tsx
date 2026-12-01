@@ -101,40 +101,81 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
     },
   });
 
-  const onSubmitNotif = (type: 'upload' | 'shorten') => async (values: Record<string, any>) => {
-    const sendValues: Record<string, any> = {};
+  const formOnFileRequest = useForm({
+    initialValues: {
+      discordOnFileRequestWebhookUrl: data.settings.discordOnFileRequestWebhookUrl,
+      discordOnFileRequestUsername: data.settings.discordOnFileRequestUsername,
+      discordOnFileRequestAvatarUrl: data.settings.discordOnFileRequestAvatarUrl,
 
-    const prefix = type === 'upload' ? 'discordOnUpload' : 'discordOnShorten';
+      discordOnFileRequestContent: data.settings.discordOnFileRequestContent,
 
-    sendValues[`${prefix}WebhookUrl`] =
-      values[`${prefix}WebhookUrl`]?.trim() === '' ? null : values[`${prefix}WebhookUrl`]?.trim();
-    sendValues[`${prefix}Username`] =
-      values[`${prefix}Username`]?.trim() === '' ? null : values[`${prefix}Username`]?.trim();
-    sendValues[`${prefix}AvatarUrl`] =
-      values[`${prefix}AvatarUrl`]?.trim() === '' ? null : values[`${prefix}AvatarUrl`]?.trim();
-    sendValues[`${prefix}Content`] =
-      values[`${prefix}Content`]?.trim() === '' ? null : values[`${prefix}Content`]?.trim();
+      discordOnFileRequestEmbed: Boolean(data.settings.discordOnFileRequestEmbed),
+      discordOnFileRequestEmbedTitle:
+        (data.settings.discordOnFileRequestEmbed as DiscordEmbed | null)?.title || '',
+      discordOnFileRequestEmbedDescription:
+        (data.settings.discordOnFileRequestEmbed as DiscordEmbed | null)?.description || '',
+      discordOnFileRequestEmbedFooter:
+        (data.settings.discordOnFileRequestEmbed as DiscordEmbed | null)?.footer || '',
+      discordOnFileRequestEmbedColor:
+        (data.settings.discordOnFileRequestEmbed as DiscordEmbed | null)?.color || '',
+      discordOnFileRequestEmbedThumbnail: !!(data.settings.discordOnFileRequestEmbed as DiscordEmbed | null)
+        ?.thumbnail,
+      discordOnFileRequestEmbedImageOrVideo: !!(
+        data.settings.discordOnFileRequestEmbed as DiscordEmbed | null
+      )?.imageOrVideo,
+      discordOnFileRequestEmbedTimestamp: !!(data.settings.discordOnFileRequestEmbed as DiscordEmbed | null)
+        ?.timestamp,
+      discordOnFileRequestEmbedUrl: !!(data.settings.discordOnFileRequestEmbed as DiscordEmbed | null)?.url,
+    },
+    enhanceGetInputProps: (payload) => ({
+      disabled: data.tampered.includes(payload.field) || false,
+    }),
+  });
 
-    if (!values[`${prefix}Embed`]) {
-      sendValues[`${prefix}Embed`] = null;
-    } else {
-      sendValues[`${prefix}Embed`] = {
-        title: values[`${prefix}EmbedTitle`]?.trim() === '' ? null : values[`${prefix}EmbedTitle`]?.trim(),
-        description:
-          values[`${prefix}EmbedDescription`]?.trim() === ''
-            ? null
-            : values[`${prefix}EmbedDescription`]?.trim(),
-        footer: values[`${prefix}EmbedFooter`]?.trim() === '' ? null : values[`${prefix}EmbedFooter`]?.trim(),
-        color: values[`${prefix}EmbedColor`]?.trim() === '' ? null : values[`${prefix}EmbedColor`]?.trim(),
-        thumbnail: values[`${prefix}EmbedThumbnail`],
-        imageOrVideo: values[`${prefix}EmbedImageOrVideo`],
-        timestamp: values[`${prefix}EmbedTimestamp`],
-        url: values[`${prefix}EmbedUrl`],
-      };
-    }
+  const onSubmitNotif =
+    (type: 'upload' | 'shorten' | 'fileRequest') => async (values: Record<string, any>) => {
+      const sendValues: Record<string, any> = {};
 
-    return settingsOnSubmit(navigate, type === 'upload' ? formOnUpload : formOnShorten)(sendValues);
-  };
+      const prefix =
+        type === 'upload'
+          ? 'discordOnUpload'
+          : type === 'shorten'
+            ? 'discordOnShorten'
+            : 'discordOnFileRequest';
+
+      sendValues[`${prefix}WebhookUrl`] =
+        values[`${prefix}WebhookUrl`]?.trim() === '' ? null : values[`${prefix}WebhookUrl`]?.trim();
+      sendValues[`${prefix}Username`] =
+        values[`${prefix}Username`]?.trim() === '' ? null : values[`${prefix}Username`]?.trim();
+      sendValues[`${prefix}AvatarUrl`] =
+        values[`${prefix}AvatarUrl`]?.trim() === '' ? null : values[`${prefix}AvatarUrl`]?.trim();
+      sendValues[`${prefix}Content`] =
+        values[`${prefix}Content`]?.trim() === '' ? null : values[`${prefix}Content`]?.trim();
+
+      if (!values[`${prefix}Embed`]) {
+        sendValues[`${prefix}Embed`] = null;
+      } else {
+        sendValues[`${prefix}Embed`] = {
+          title: values[`${prefix}EmbedTitle`]?.trim() === '' ? null : values[`${prefix}EmbedTitle`]?.trim(),
+          description:
+            values[`${prefix}EmbedDescription`]?.trim() === ''
+              ? null
+              : values[`${prefix}EmbedDescription`]?.trim(),
+          footer:
+            values[`${prefix}EmbedFooter`]?.trim() === '' ? null : values[`${prefix}EmbedFooter`]?.trim(),
+          color: values[`${prefix}EmbedColor`]?.trim() === '' ? null : values[`${prefix}EmbedColor`]?.trim(),
+          thumbnail: values[`${prefix}EmbedThumbnail`],
+          imageOrVideo: values[`${prefix}EmbedImageOrVideo`],
+          timestamp: values[`${prefix}EmbedTimestamp`],
+          url: values[`${prefix}EmbedUrl`],
+        };
+      }
+
+      const targetForm =
+        type === 'upload' ? formOnUpload : type === 'shorten' ? formOnShorten : formOnFileRequest;
+
+      return settingsOnSubmit(navigate, targetForm)(sendValues);
+    };
 
   return (
     <>
@@ -350,6 +391,117 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
                     label={t('discord.embed.url.label')}
                     description={t('discord.embed.url.description')}
                     {...formOnShorten.getInputProps('discordOnShortenEmbedUrl', { type: 'checkbox' })}
+                  />
+                </SimpleGrid>
+              </Paper>
+            </Collapse>
+
+            <Button type='submit' mt='md' loading={isLoading} leftSection={<IconDeviceFloppy size='1rem' />}>
+              {t('common:actions.save')}
+            </Button>
+          </form>
+        </Paper>
+
+        <Paper withBorder p='sm'>
+          <Title order={3}>{t('discord.onFileRequest.title')}</Title>
+
+          <form onSubmit={formOnFileRequest.onSubmit(onSubmitNotif('fileRequest'))}>
+            <TextInput
+              mt='md'
+              label={t('discord.notification.webhookUrl.label')}
+              description={t('discord.notification.webhookUrl.description')}
+              placeholder='https://discord.com/api/webhooks/...'
+              {...formOnFileRequest.getInputProps('discordOnFileRequestWebhookUrl')}
+            />
+
+            <SimpleGrid mt='md' cols={{ base: 1, md: 2 }} spacing='lg'>
+              <TextInput
+                label={t('discord.notification.username.label')}
+                description={t('discord.notification.username.description')}
+                {...formOnFileRequest.getInputProps('discordOnFileRequestUsername')}
+              />
+
+              <TextInput
+                label={t('discord.notification.avatarUrl.label')}
+                description={t('discord.notification.avatarUrl.description')}
+                placeholder='https://example.com/avatar.png'
+                {...formOnFileRequest.getInputProps('discordOnFileRequestAvatarUrl')}
+              />
+            </SimpleGrid>
+
+            <Textarea
+              mt='md'
+              label={t('discord.notification.content.label')}
+              description={t('discord.notification.content.description')}
+              minRows={1}
+              maxRows={7}
+              {...formOnFileRequest.getInputProps('discordOnFileRequestContent')}
+            />
+
+            <Switch
+              mt='md'
+              label={t('discord.notification.embed.label')}
+              description={t('discord.notification.embed.description')}
+              {...formOnFileRequest.getInputProps('discordOnFileRequestEmbed', { type: 'checkbox' })}
+            />
+
+            <Collapse expanded={formOnFileRequest.values.discordOnFileRequestEmbed}>
+              <Paper withBorder p='sm' mt='md'>
+                <SimpleGrid cols={{ base: 1, md: 2 }} spacing='lg'>
+                  <TextInput
+                    label={t('discord.embed.title.label')}
+                    description={t('discord.embed.title.description')}
+                    {...formOnFileRequest.getInputProps('discordOnFileRequestEmbedTitle')}
+                  />
+
+                  <TextInput
+                    label={t('discord.embed.description.label')}
+                    description={t('discord.embed.description.description')}
+                    {...formOnFileRequest.getInputProps('discordOnFileRequestEmbedDescription')}
+                  />
+
+                  <TextInput
+                    label={t('discord.embed.footer.label')}
+                    description={t('discord.embed.footer.description')}
+                    {...formOnFileRequest.getInputProps('discordOnFileRequestEmbedFooter')}
+                  />
+
+                  <ColorInput
+                    label={t('discord.embed.color.label')}
+                    description={t('discord.embed.color.description')}
+                    {...formOnFileRequest.getInputProps('discordOnFileRequestEmbedColor')}
+                  />
+
+                  <Switch
+                    label={t('discord.embed.thumbnail.label')}
+                    description={t('discord.embed.thumbnail.description')}
+                    {...formOnFileRequest.getInputProps('discordOnFileRequestEmbedThumbnail', {
+                      type: 'checkbox',
+                    })}
+                  />
+
+                  <Switch
+                    label={t('discord.embed.imageOrVideo.label')}
+                    description={t('discord.embed.imageOrVideo.description')}
+                    {...formOnFileRequest.getInputProps('discordOnFileRequestEmbedImageOrVideo', {
+                      type: 'checkbox',
+                    })}
+                  />
+
+                  <Switch
+                    label={t('discord.embed.timestamp.label')}
+                    description={t('discord.embed.timestamp.description')}
+                    {...formOnFileRequest.getInputProps('discordOnFileRequestEmbedTimestamp', {
+                      type: 'checkbox',
+                    })}
+                  />
+
+                  <Switch
+                    label={t('discord.embed.url.label')}
+                    description={t('discord.embed.url.description')}
+                    {...formOnFileRequest.getInputProps('discordOnFileRequestEmbedUrl', {
+                      type: 'checkbox',
+                    })}
                   />
                 </SimpleGrid>
               </Paper>

@@ -8,6 +8,12 @@ export type ParseValue = {
   file?: File;
   url?: Partial<Url>;
   user?: User | LimitedUser;
+  fileRequest?: {
+    id: string;
+    name: string;
+    route: string;
+    vanity: string | null;
+  };
 
   link?: {
     returned?: string;
@@ -40,6 +46,7 @@ export function parseString(str: string, value: ParseValue) {
       file: value.file || null,
       url: value.url || null,
       user: value.user || null,
+      fileRequest: value.fileRequest || null,
       link: value.link || null,
       metricsUser: value.metricsUser,
       metricsZipline: value.metricsZipline,
@@ -52,7 +59,7 @@ export function parseString(str: string, value: ParseValue) {
   }
 
   const re =
-    /\{(?<type>file|url|user|debug|link|metricsUser|metricsZipline)\.(?<prop>\w+)(::(?<mod>[\w<>=^$~/]+))?((::(?<mod_tzlocale>\S+?))|(?<mod_check>\[(?<mod_check_true>".*?")\|\|(?<mod_check_false>".*?")\]))?\}/gi;
+    /\{(?<type>file|url|user|fileRequest|debug|link|metricsUser|metricsZipline)\.(?<prop>\w+)(::(?<mod>[\w<>=^$~/]+))?((::(?<mod_tzlocale>\S+?))|(?<mod_check>\[(?<mod_check_true>".*?")\|\|(?<mod_check_false>".*?")\]))?\}/gi;
   let matches: RegExpMatchArray | null;
   let parsed = '';
   let previousEnd = 0;

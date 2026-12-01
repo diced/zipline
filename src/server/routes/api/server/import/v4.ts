@@ -3,6 +3,7 @@ import { createToken } from '@/lib/crypto';
 import { db } from '@/lib/db';
 import { createUrlId, lockUrls, urlIdentifiersExist } from '@/lib/db/models/url';
 import {
+  fileRequests,
   files,
   filesToTags,
   folders,
@@ -15,6 +16,13 @@ import {
   userQuotas,
   users,
 } from '@/lib/db/schema';
+import {
+  DEFAULT_FILE_REQUEST_ROUTE,
+  isValidFileRequestRoute,
+  isValidFileRequestVanity,
+  normalizeAllowedTypes,
+  normalizeFileRequestRoute,
+} from '@/lib/fileRequestTypes';
 import { sanitizeFilename } from '@/lib/fs';
 import { export4Schema } from '@/lib/import/version4/validateExport';
 import { log } from '@/lib/logger';
@@ -35,6 +43,7 @@ const serverImportSchema = z.object({
     quotas: z.number(),
     passkeys: z.number(),
     folders: z.number(),
+    fileRequests: z.number(),
     files: z.number(),
     tags: z.number(),
     urls: z.number(),
@@ -318,7 +327,6 @@ export default typedPlugin(
             .values({
               userId,
               name: folder.name,
-              allowUploads: folder.allowUploads,
               public: folder.public,
               createdAt: new Date(folder.createdAt),
             })
@@ -353,6 +361,67 @@ export default typedPlugin(
 
         logger.debug('imported folders', { folders: importedFolders });
 
+        const importedFileRequests: Record<string, string> = {};
+
+        for (const request of export4.data.fileRequests ?? []) {
+          const userId = importedUsers[request.userId];
+          if (!userId) {
+            logger.warn('failed to find user for file request, skipping', {
+              fileRequest: request.id,
+              user: request.userId,
+            });
+            continue;
+          }
+
+          const folderId = request.folderId ? (importedFolders[request.folderId] ?? null) : null;
+          let vanity = request.vanity ?? null;
+          if (vanity && !isValidFileRequestVanity(vanity)) vanity = null;
+          if (vanity) {
+            const [existingVanity] = await db
+              .select({ id: fileRequests.id })
+              .from(fileRequests)
+              .where(or(eq(fileRequests.id, vanity), eq(fileRequests.vanity, vanity)))
+              .limit(1);
+            if (existingVanity) vanity = null;
+          }
+
+          const route =
+            request.route && isValidFileRequestRoute(request.route)
+              ? normalizeFileRequestRoute(request.route)
+              : DEFAULT_FILE_REQUEST_ROUTE;
+
+          const [created] = await db
+            .insert(fileRequests)
+            .values({
+              userId,
+              name: request.name,
+              route,
+              vanity,
+              description: request.description ?? null,
+              enabled: request.enabled,
+              showReceivedFiles: request.showReceivedFiles ?? false,
+              allowUploaderInfo: request.allowUploaderInfo ?? false,
+              allowUploadOptions: request.allowUploadOptions ?? true,
+              discordPreviewMode: request.discordPreviewMode ?? 'default',
+              discordComponentEmbed: request.discordComponentEmbed ?? null,
+              password: request.password ?? null,
+              expiresAt: request.expiresAt ? new Date(request.expiresAt) : null,
+              maxFiles: request.maxFiles ?? null,
+              maxBytes: request.maxBytes ?? null,
+              closeAtBytes: request.closeAtBytes ?? null,
+              allowedTypes: normalizeAllowedTypes(request.allowedTypes ?? []),
+              tagIds: [],
+              folderId,
+              createdAt: new Date(request.createdAt),
+            })
+            .returning({ id: fileRequests.id });
+          if (!created) throw new ApiError(9005);
+
+          importedFileRequests[request.id] = created.id;
+        }
+
+        logger.debug('imported file requests', { fileRequests: importedFileRequests });
+
         const importedFiles: Record<string, string> = {};
 
         for (const file of export4.data.files) {
@@ -382,6 +451,9 @@ export default typedPlugin(
           }
 
           const folderId = file.folderId ? importedFolders[file.folderId] : null;
+          const fileRequestId = file.fileRequestId
+            ? (importedFileRequests[file.fileRequestId] ?? null)
+            : null;
 
           let sanitizedFilename = sanitizeFilename(file.name);
           if (!sanitizedFilename) {
@@ -400,6 +472,9 @@ export default typedPlugin(
               size: file.size,
               type: file.type,
               folderId,
+              fileRequestId,
+              uploaderName: file.uploaderName ?? null,
+              uploaderNote: file.uploaderNote ?? null,
               originalName: file.originalName ?? null,
               maxViews: file.maxViews ?? null,
               views: file.views ?? 0,
@@ -476,6 +551,21 @@ export default typedPlugin(
         }
 
         logger.debug('imported tags', { tags: importedTags });
+
+        for (const request of export4.data.fileRequests ?? []) {
+          const newRequestId = importedFileRequests[request.id];
+          if (!newRequestId || !request.tagIds?.length) continue;
+
+          const mappedTagIds = request.tagIds
+            .map((oldId) => importedTags[oldId])
+            .filter((id): id is string => Boolean(id));
+          if (mappedTagIds.length) {
+            await db
+              .update(fileRequests)
+              .set({ tagIds: mappedTagIds })
+              .where(eq(fileRequests.id, newRequestId));
+          }
+        }
 
         const importedUrls: Record<string, string> = {};
 
@@ -593,6 +683,7 @@ export default typedPlugin(
             quotas: Object.keys(importedQuotas).length,
             passkeys: Object.keys(importedPasskeys).length,
             folders: Object.keys(importedFolders).length,
+            fileRequests: Object.keys(importedFileRequests).length,
             files: Object.keys(importedFiles).length,
             tags: Object.keys(importedTags).length,
             urls: Object.keys(importedUrls).length,

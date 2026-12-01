@@ -411,6 +411,7 @@ const configSchema = z.object({
       avatarUrl: z.url().nullable().default(null),
       onUpload: discordContent,
       onShorten: discordContent,
+      onFileRequest: discordContent,
     })
     .nullable()
     .default(null),
@@ -428,6 +429,7 @@ const configSchema = z.object({
   httpWebhook: z.object({
     onUpload: z.url().nullable().default(null),
     onShorten: z.url().nullable().default(null),
+    onFileRequest: z.url().nullable().default(null),
   }),
   pwa: z.object({
     enabled: z.boolean().default(true),

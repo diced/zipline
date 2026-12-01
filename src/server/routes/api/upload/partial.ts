@@ -24,8 +24,13 @@ import { hashPassword } from '@/lib/crypto';
 import { db } from '@/lib/db';
 import { lockFiles, type FileInsert } from '@/lib/db/models/file';
 import { getFolderMetadata } from '@/lib/db/models/folder';
+import {
+  getFileRequestUploadContext,
+  preflightFileRequestUpload,
+  validateFileRequestUpload,
+} from '@/lib/db/models/fileRequest';
 import { getUser } from '@/lib/db/models/user';
-import { files, incompleteFiles, users } from '@/lib/db/schema';
+import { files, filesToTags, incompleteFiles, tags, users } from '@/lib/db/schema';
 import { sanitizeFilename } from '@/lib/fs';
 import { log } from '@/lib/logger';
 import { parseHeaders, UploadHeaders } from '@/lib/uploader/parseHeaders';
@@ -33,7 +38,7 @@ import { formatRootUrl } from '@/lib/url';
 import { onUpload } from '@/lib/webhooks';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { rename } from 'fs/promises';
 import { join } from 'path';
 import { z } from 'zod';
@@ -104,21 +109,66 @@ export default typedPlugin(
 
         if (total > bytes(config.files.maxFileSize)) throw new ApiError(5001);
 
+        const fileRequest = options.fileRequest
+          ? await getFileRequestUploadContext(options.fileRequest.id, options.fileRequest.token)
+          : null;
+
+        if (fileRequest) {
+          options.discordPreviewMode = undefined;
+          options.discordComponentEmbed = undefined;
+          options.overrides = {};
+
+          if (!fileRequest.allowUploadOptions) {
+            options.format = config.files.defaultFormat;
+            options.imageCompression = undefined;
+            options.password = undefined;
+            options.maxViews = undefined;
+            options.extensionless = false;
+            options.deletesAt = config.files.defaultExpiration
+              ? parseHeaders({}, config.files).deletesAt
+              : undefined;
+          }
+        }
+
         let folder = null;
-        if (options.folder) {
+        if (fileRequest?.folderId) {
+          folder = await getFolderMetadata(fileRequest.folderId);
+        } else if (options.folder) {
           folder = await getFolderMetadata(options.folder);
           if (!folder) throw new ApiError(4001);
 
           const ownsFolder = req.user ? folder.userId === req.user.id : false;
-          if (!ownsFolder && !folder.allowUploads) throw new ApiError(req.user ? 3011 : 3002);
+          if (!ownsFolder) throw new ApiError(req.user ? 3011 : 3002);
         }
 
         // use quota of folder owner for anonymous uploads
         let quotaUser = req.user ? req.user : null;
+        if (fileRequest) quotaUser = await getUser(fileRequest.userId);
         if (!quotaUser && folder?.userId) quotaUser = await getUser(folder.userId);
 
         if (start === 0) {
-          createPartial(req, options.folder, quotaUser?.id ?? null, total);
+          if (fileRequest) {
+            const preflightExtension = getExtension(options.partial.filename, options.overrides?.extension);
+            if (isExtensionDisabled(preflightExtension))
+              throw new ApiError(1006, `File extension ${preflightExtension} is not allowed`);
+
+            const { mimetype: preflightMimetype } = await resolveUploadMimetype(
+              options.partial.contentType,
+              preflightExtension,
+            );
+
+            await preflightFileRequestUpload(fileRequest.id, [
+              { size: total, type: preflightMimetype, filename: options.partial.filename },
+            ]);
+          }
+
+          createPartial(
+            req,
+            fileRequest ? undefined : options.folder,
+            quotaUser?.id ?? null,
+            total,
+            fileRequest?.id,
+          );
 
           if (quotaUser?.id) {
             const reserved = quotaReservations(quotaUser.id);
@@ -181,7 +231,8 @@ export default typedPlugin(
           const data: Omit<FileInsert, 'name'> = {
             size: total,
             type: mimetype,
-            userId: req.user ? req.user.id : options.folder ? folder?.userId : undefined,
+            userId:
+              fileRequest?.userId ?? (req.user ? req.user.id : options.folder ? folder?.userId : undefined),
           };
 
           if (options.password) {
@@ -192,16 +243,31 @@ export default typedPlugin(
           if (options.discordPreviewMode) data.discordPreviewMode = options.discordPreviewMode;
           if (options.discordComponentEmbed) data.discordComponentEmbed = options.discordComponentEmbed;
           if (folder) data.folderId = folder.id;
+          if (fileRequest) {
+            data.fileRequestId = fileRequest.id;
+            if (fileRequest.allowUploaderInfo) {
+              if (options.fileRequest?.uploaderName) data.uploaderName = options.fileRequest.uploaderName;
+              if (options.fileRequest?.uploaderNote) data.uploaderNote = options.fileRequest.uploaderNote;
+            }
+          }
           if (options.addOriginalName) {
             const sanitizedOG = sanitizeFilename(options.partial.filename);
             if (!sanitizedOG) throw new ApiError(1008);
 
             data.originalName = sanitizedOG;
           }
-          if (!req.user && folder) data.anonymous = true;
+          if (fileRequest || (!req.user && folder)) data.anonymous = true;
 
           const { fileUpload, incompleteFile } = await db.transaction(async (tx) => {
             await lockFiles(tx);
+
+            if (fileRequest) {
+              await validateFileRequestUpload(
+                fileRequest.id,
+                [{ size: total, type: mimetype, filename: options.partial!.filename }],
+                tx,
+              );
+            }
 
             if (quotaUser?.quota) {
               await tx.select({ id: users.id }).from(users).where(eq(users.id, quotaUser.id)).for('update');
@@ -229,6 +295,19 @@ export default typedPlugin(
               .values({ ...data, name: `${fileName}${extension}` })
               .returning({ id: files.id, name: files.name, type: files.type });
             if (!created) throw new ApiError(9005);
+
+            if (fileRequest?.tagIds.length) {
+              const validTags = await tx
+                .select({ id: tags.id })
+                .from(tags)
+                .where(and(inArray(tags.id, fileRequest.tagIds), eq(tags.userId, fileRequest.userId)));
+              if (validTags.length) {
+                await tx
+                  .insert(filesToTags)
+                  .values(validTags.map((tag) => ({ fileId: created.id, tagId: tag.id })))
+                  .onConflictDoNothing();
+              }
+            }
 
             if (!data.userId) throw new ApiError(9005);
             const [incomplete] = await tx
@@ -260,10 +339,13 @@ export default typedPlugin(
             onComplete(file) {
               if (!quotaUser) return;
 
-              logger.info(`${quotaUser.username} uploaded ${file.name}`, {
-                size: bytes(file.size),
-                partial: true,
-              });
+              logger.info(
+                `${fileRequest ? '[file request upload]' : quotaUser.username} uploaded ${file.name}`,
+                {
+                  size: bytes(file.size),
+                  partial: true,
+                },
+              );
               onUpload(config, {
                 user: quotaUser,
                 file: { ...file, thumbnail: null, tags: [] },
@@ -271,6 +353,16 @@ export default typedPlugin(
                   raw: `${domain}${formatRootUrl('/raw', file.name)}`,
                   returned: responseUrl,
                 },
+                ...(fileRequest
+                  ? {
+                      fileRequest: {
+                        id: fileRequest.id,
+                        name: fileRequest.name,
+                        route: fileRequest.route,
+                        vanity: fileRequest.vanity,
+                      },
+                    }
+                  : {}),
               });
             },
           });

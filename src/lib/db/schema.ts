@@ -1,4 +1,9 @@
-import type { DiscordComponentEmbed, DiscordFilePreviewMode, DiscordUrlPreviewMode } from '@/lib/discord';
+import type {
+  DiscordComponentEmbed,
+  DiscordFilePreviewMode,
+  DiscordFileRequestPreviewMode,
+  DiscordUrlPreviewMode,
+} from '@/lib/discord';
 import type { QuickLinkId } from '@/lib/quickLinks';
 import { createId } from '@paralleldrive/cuid2';
 import type { Json } from 'drizzle-orm';
@@ -166,6 +171,7 @@ export const zipline = pgTable(
 
     httpWebhookOnUpload: text(),
     httpWebhookOnShorten: text(),
+    httpWebhookOnFileRequest: text(),
 
     discordWebhookUrl: text(),
     discordUsername: text(),
@@ -182,6 +188,12 @@ export const zipline = pgTable(
     discordOnShortenAvatarUrl: text(),
     discordOnShortenContent: text(),
     discordOnShortenEmbed: jsonb().$type<Json>(),
+
+    discordOnFileRequestWebhookUrl: text(),
+    discordOnFileRequestUsername: text(),
+    discordOnFileRequestAvatarUrl: text(),
+    discordOnFileRequestContent: text(),
+    discordOnFileRequestEmbed: jsonb().$type<Json>(),
 
     pwaEnabled: boolean().default(false).notNull(),
     pwaTitle: text().default('Zipline').notNull(),
@@ -217,6 +229,50 @@ export const users = pgTable(
   ],
 );
 
+export const fileRequests = pgTable(
+  'FileRequest',
+  {
+    id: id(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    name: text().notNull(),
+    route: text().default('/request').notNull(),
+    vanity: text(),
+    description: text(),
+    enabled: boolean().default(true).notNull(),
+    showReceivedFiles: boolean().default(false).notNull(),
+    allowUploaderInfo: boolean().default(false).notNull(),
+    allowUploadOptions: boolean().default(true).notNull(),
+    discordPreviewMode: text().$type<DiscordFileRequestPreviewMode>().default('default').notNull(),
+    discordComponentEmbed: jsonb().$type<DiscordComponentEmbed>(),
+    password: text(),
+    expiresAt: timestamp({ precision: 3, mode: 'date', withTimezone: true }),
+    maxFiles: integer(),
+    maxBytes: bigint({ mode: 'number' }),
+    closeAtBytes: bigint({ mode: 'number' }),
+    allowedTypes: text().array().default([]).notNull(),
+    tagIds: text().array().default([]).notNull(),
+    folderId: text().references(() => folders.id, {
+      name: 'file_request_folder_id_fkey',
+      onDelete: 'set null',
+      onUpdate: 'cascade',
+    }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, {
+        name: 'file_request_user_id_fkey',
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+  },
+  (table) => [
+    primaryKey({ name: 'file_request_pkey', columns: [table.id] }),
+    uniqueIndex('file_request_vanity_key').on(table.vanity),
+    index('file_request_user_id_created_at_idx').on(table.userId, table.createdAt),
+    index('file_request_folder_id_idx').on(table.folderId),
+  ],
+);
+
 export const folders = pgTable(
   'Folder',
   {
@@ -225,7 +281,6 @@ export const folders = pgTable(
     updatedAt: updatedAt(),
     name: text().notNull(),
     public: boolean().default(false).notNull(),
-    allowUploads: boolean().default(false).notNull(),
     parentId: text().references((): AnyPgColumn => folders.id, {
       name: 'folder_parent_id_fkey',
       onDelete: 'set null',
@@ -262,6 +317,8 @@ export const files = pgTable(
     favorite: boolean().default(false).notNull(),
     password: text(),
     anonymous: boolean().default(false).notNull(),
+    uploaderName: text(),
+    uploaderNote: text(),
     discordPreviewMode: text().$type<DiscordFilePreviewMode>(),
     discordComponentEmbed: jsonb().$type<DiscordComponentEmbed>(),
     userId: text().references(() => users.id, {
@@ -274,6 +331,11 @@ export const files = pgTable(
       onDelete: 'set null',
       onUpdate: 'cascade',
     }),
+    fileRequestId: text().references(() => fileRequests.id, {
+      name: 'file_file_request_id_fkey',
+      onDelete: 'set null',
+      onUpdate: 'cascade',
+    }),
   },
   (table) => [
     primaryKey({ name: 'file_pkey', columns: [table.id] }),
@@ -281,6 +343,7 @@ export const files = pgTable(
     index('file_user_id_size_idx').on(table.userId, table.size),
     index('file_user_id_created_at_idx').on(table.userId, table.createdAt),
     index('file_folder_id_created_at_idx').on(table.folderId, table.createdAt),
+    index('file_file_request_id_created_at_idx').on(table.fileRequestId, table.createdAt),
   ],
 );
 
