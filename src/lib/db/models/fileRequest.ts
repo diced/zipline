@@ -1,5 +1,6 @@
 import { verifyAccessToken } from '@/lib/accessToken';
 import { ApiError } from '@/lib/api/errors';
+import { fileRequestReservations } from '@/lib/api/partial';
 import { db, type DbClient } from '@/lib/db';
 import { fileRequests, files, folders } from '@/lib/db/schema';
 import { fileRequestAccepts, normalizeAllowedTypes } from '@/lib/fileRequestTypes';
@@ -95,6 +96,7 @@ export async function findFileRequestBySlug(slug: string, route?: string, client
       name: fileRequests.name,
       description: fileRequests.description,
       route: fileRequests.route,
+      vanity: fileRequests.vanity,
       enabled: fileRequests.enabled,
       expiresAt: fileRequests.expiresAt,
       password: fileRequests.password,
@@ -170,8 +172,10 @@ export async function preflightFileRequestUpload(
     .select({ files: count(), bytes: sum(files.size) })
     .from(files)
     .where(and(eq(files.fileRequestId, request.id), eq(files.userId, request.userId)));
-  const nextFiles = Number(usage?.files ?? 0) + incoming.length;
-  const nextBytes = Number(usage?.bytes ?? 0) + incoming.reduce((total, file) => total + file.size, 0);
+  const reserved = fileRequestReservations(request.id);
+  const nextFiles = Number(usage?.files ?? 0) + reserved.files + incoming.length;
+  const nextBytes =
+    Number(usage?.bytes ?? 0) + reserved.size + incoming.reduce((total, file) => total + file.size, 0);
 
   if (request.maxFiles !== null && nextFiles > request.maxFiles) throw new ApiError(1074);
   if (request.maxBytes !== null && nextBytes > request.maxBytes) throw new ApiError(1074);

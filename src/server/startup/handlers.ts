@@ -16,9 +16,12 @@ export async function serveFileRequestDiscordPreview(
   req: FastifyRequest,
   res: FastifyReply,
   fileRequest: {
+    id: string;
     userId: string;
     name: string;
     description: string | null;
+    route: string;
+    vanity: string | null;
     discordPreviewMode: DiscordFileRequestPreviewMode;
     discordComponentEmbed: DiscordComponentEmbed | null;
   },
@@ -40,6 +43,12 @@ export async function serveFileRequestDiscordPreview(
     componentEmbed = serializeDiscordComponentEmbed(fileRequest.discordComponentEmbed, {
       user: user ?? undefined,
       link: { returned: requestUrl, raw: requestUrl },
+      fileRequest: {
+        id: fileRequest.id,
+        name: fileRequest.name,
+        route: fileRequest.route,
+        vanity: fileRequest.vanity,
+      },
     });
   }
 

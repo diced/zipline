@@ -50,13 +50,12 @@ export default typedPlugin(
 
         const folder = await getPublicFolder(id);
 
-        if (!folder) throw new ApiError(9002);
+        if (!folder || !folder.public) throw new ApiError(9002);
 
         const uploadUrl = await findOpenFolderFileRequest(folder.id);
-        if (!folder.public && !uploadUrl) throw new ApiError(9002);
 
         const { page, perpage, sortBy, order } = req.query;
-        if ((page === undefined && uploadUrl) || !folder.public) {
+        if (page === undefined && uploadUrl) {
           return res.send({
             folder: {
               id: folder.id,

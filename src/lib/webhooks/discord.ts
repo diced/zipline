@@ -138,15 +138,23 @@ export async function onUpload(
     fileRequest,
   }: { user: User; file: File; link: ParseValue['link']; fileRequest?: ParseValue['fileRequest'] },
 ) {
+  const fileRequestConfig = config.discord?.onFileRequest;
   const hasFileRequestConfig =
     Boolean(fileRequest) &&
-    Boolean(
-      config.discord?.onFileRequest?.webhookUrl ||
-      config.discord?.onFileRequest?.content ||
-      config.discord?.onFileRequest?.embed,
-    );
-  const targetConfig = hasFileRequestConfig ? config.discord?.onFileRequest : config.discord?.onUpload;
-  if (!targetConfig) return logger.debug('no onUpload config, no webhook executed');
+    Boolean(fileRequestConfig?.webhookUrl || fileRequestConfig?.content || fileRequestConfig?.embed);
+  const hasFileRequestBody = Boolean(fileRequestConfig?.content || fileRequestConfig?.embed);
+  const targetConfig =
+    hasFileRequestConfig && fileRequestConfig
+      ? {
+          ...fileRequestConfig,
+          content: hasFileRequestBody
+            ? fileRequestConfig.content
+            : (config.discord?.onUpload?.content ?? null),
+          embed: hasFileRequestBody ? fileRequestConfig.embed : (config.discord?.onUpload?.embed ?? null),
+        }
+      : config.discord?.onUpload;
+  if (!targetConfig || (!targetConfig.content && !targetConfig.embed))
+    return logger.debug('no onUpload config, no webhook executed');
 
   const webhookUrl = targetConfig.webhookUrl || config.discord?.webhookUrl;
   if (!webhookUrl) return logger.debug('no webhookUrl config, no webhook executed');

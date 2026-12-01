@@ -24,6 +24,11 @@ export default function ViewRequestFilesModal({
 
   const { data: files, isLoading } = useSWR<Response['/api/user/files']>(
     request ? `/api/user/files?fileRequest=${request.id}&page=${page}&perpage=15` : null,
+    {
+      onSuccess: (data) => {
+        if (data.pages && data.pages > 0 && page > data.pages) setPage(data.pages);
+      },
+    },
   );
 
   const [currentFileId, setCurrentFileId, setNavFiles] = useFileNavStore(

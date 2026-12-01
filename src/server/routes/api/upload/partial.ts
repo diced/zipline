@@ -113,18 +113,21 @@ export default typedPlugin(
           ? await getFileRequestUploadContext(options.fileRequest.id, options.fileRequest.token)
           : null;
 
-        if (fileRequest && !fileRequest.allowUploadOptions) {
-          options.format = config.files.defaultFormat;
-          options.imageCompression = undefined;
-          options.password = undefined;
-          options.maxViews = undefined;
-          options.extensionless = false;
+        if (fileRequest) {
           options.discordPreviewMode = undefined;
           options.discordComponentEmbed = undefined;
           options.overrides = {};
-          options.deletesAt = config.files.defaultExpiration
-            ? parseHeaders({}, config.files).deletesAt
-            : undefined;
+
+          if (!fileRequest.allowUploadOptions) {
+            options.format = config.files.defaultFormat;
+            options.imageCompression = undefined;
+            options.password = undefined;
+            options.maxViews = undefined;
+            options.extensionless = false;
+            options.deletesAt = config.files.defaultExpiration
+              ? parseHeaders({}, config.files).deletesAt
+              : undefined;
+          }
         }
 
         let folder = null;
@@ -145,12 +148,27 @@ export default typedPlugin(
 
         if (start === 0) {
           if (fileRequest) {
+            const preflightExtension = getExtension(options.partial.filename, options.overrides?.extension);
+            if (isExtensionDisabled(preflightExtension))
+              throw new ApiError(1006, `File extension ${preflightExtension} is not allowed`);
+
+            const { mimetype: preflightMimetype } = await resolveUploadMimetype(
+              options.partial.contentType,
+              preflightExtension,
+            );
+
             await preflightFileRequestUpload(fileRequest.id, [
-              { size: total, type: options.partial.contentType, filename: options.partial.filename },
+              { size: total, type: preflightMimetype, filename: options.partial.filename },
             ]);
           }
 
-          createPartial(req, fileRequest?.folderId ?? options.folder, quotaUser?.id ?? null, total);
+          createPartial(
+            req,
+            fileRequest ? undefined : options.folder,
+            quotaUser?.id ?? null,
+            total,
+            fileRequest?.id,
+          );
 
           if (quotaUser?.id) {
             const reserved = quotaReservations(quotaUser.id);

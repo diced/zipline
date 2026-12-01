@@ -2,7 +2,7 @@ import { ApiError } from '@/lib/api/errors';
 import { datasource } from '@/lib/datasource';
 import { db } from '@/lib/db';
 import { files } from '@/lib/db/schema';
-import { isThumbnail } from '@/lib/fs';
+import { isThumbnail, sanitizeFilename } from '@/lib/fs';
 import { log } from '@/lib/logger';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
@@ -101,7 +101,7 @@ export default typedPlugin(
               continue;
             }
 
-            const preferred = file.originalName || file.name;
+            const preferred = (file.originalName && sanitizeFilename(file.originalName)) || file.name;
             let entryName = preferred;
             if (usedNames.has(entryName)) entryName = `${file.id}_${preferred}`;
             usedNames.add(entryName);

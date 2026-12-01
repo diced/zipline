@@ -48,6 +48,7 @@ export default typedPlugin(
           request.showReceivedFiles &&
           (!request.passwordProtected || verifyAccessToken(accessToken, 'fileRequest', request.id));
 
+        const now = new Date();
         const receivedFilesList = canListFiles
           ? formatFiles(
               await db.query.files.findMany({
@@ -58,6 +59,17 @@ export default typedPlugin(
                 with: { thumbnail: { columns: { path: true } } },
               }),
             )
+              .filter(
+                (file) =>
+                  (!file.deletesAt || file.deletesAt > now) &&
+                  (file.maxViews === null || file.views < file.maxViews),
+              )
+              .map((file) => ({
+                ...file,
+                folderId: null,
+                uploaderName: null,
+                uploaderNote: null,
+              }))
           : undefined;
 
         const { enabled: _enabled, folderId: _folderId, folderName: _folderName, ...publicRequest } = request;
@@ -79,7 +91,7 @@ export default typedPlugin(
           body: z.object({ password: z.string().max(256) }),
           response: { 200: z.object({ token: z.string() }) },
         },
-        ...secondlyRatelimit(2),
+        ...secondlyRatelimit(10),
       },
       async (req, res) => {
         const route = req.query.route ? normalizeFileRequestRoute(req.query.route) : undefined;

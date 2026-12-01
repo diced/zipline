@@ -106,18 +106,21 @@ export default typedPlugin(
           ? await getFileRequestUploadContext(options.fileRequest.id, options.fileRequest.token)
           : null;
 
-        if (fileRequest && !fileRequest.allowUploadOptions) {
-          options.format = config.files.defaultFormat;
-          options.imageCompression = undefined;
-          options.password = undefined;
-          options.maxViews = undefined;
-          options.extensionless = false;
+        if (fileRequest) {
           options.discordPreviewMode = undefined;
           options.discordComponentEmbed = undefined;
           options.overrides = {};
-          options.deletesAt = config.files.defaultExpiration
-            ? parseHeaders({}, config.files).deletesAt
-            : undefined;
+
+          if (!fileRequest.allowUploadOptions) {
+            options.format = config.files.defaultFormat;
+            options.imageCompression = undefined;
+            options.password = undefined;
+            options.maxViews = undefined;
+            options.extensionless = false;
+            options.deletesAt = config.files.defaultExpiration
+              ? parseHeaders({}, config.files).deletesAt
+              : undefined;
+          }
         }
 
         let folder = null;

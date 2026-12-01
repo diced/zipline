@@ -47,14 +47,20 @@ export default function FileRequestTableView({
     const { columnAccessor, direction } = sortStatus;
     const key = columnAccessor as keyof FileRequest;
 
+    const getSortValue = (request: FileRequest) => {
+      if (key === 'enabled') return getFileRequestStatus(request, now);
+      if (key === 'vanity') return getFileRequestPath(request);
+      return request[key] ?? '';
+    };
+
     return [...requests].sort((a, b) => {
-      const av = a[key] ?? '';
-      const bv = b[key] ?? '';
+      const av = getSortValue(a);
+      const bv = getSortValue(b);
 
       if (av === bv) return 0;
       return direction === 'asc' ? (av > bv ? 1 : -1) : av < bv ? 1 : -1;
     });
-  }, [requests, sortStatus]);
+  }, [requests, sortStatus, now]);
 
   return (
     <Box my='sm'>

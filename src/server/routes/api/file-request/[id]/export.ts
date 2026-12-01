@@ -5,11 +5,12 @@ import { db } from '@/lib/db';
 import { findFileRequestBySlug } from '@/lib/db/models/fileRequest';
 import { files } from '@/lib/db/schema';
 import { normalizeFileRequestRoute } from '@/lib/fileRequestTypes';
-import { isThumbnail } from '@/lib/fs';
+import { isThumbnail, sanitizeFilename } from '@/lib/fs';
 import { log } from '@/lib/logger';
+import { secondlyRatelimit } from '@/lib/ratelimits';
 import typedPlugin from '@/server/typedPlugin';
 import { ZipArchive } from 'archiver';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { z } from 'zod';
@@ -28,9 +29,9 @@ export default typedPlugin(
           params: z.object({ id: z.string() }),
           querystring: z.object({
             route: z.string().optional(),
-            token: z.string().optional(),
           }),
         },
+        ...secondlyRatelimit(10),
       },
       async (req, res) => {
         const route = req.query.route ? normalizeFileRequestRoute(req.query.route) : undefined;
@@ -51,14 +52,23 @@ export default typedPlugin(
         if (!request.showReceivedFiles) throw new ApiError(9001);
 
         const tokenHeader = req.headers['x-zipline-file-request-token'];
-        const accessToken = typeof tokenHeader === 'string' ? tokenHeader : req.query.token;
+        const accessToken = typeof tokenHeader === 'string' ? tokenHeader : undefined;
         if (request.password && !verifyAccessToken(accessToken, 'fileRequest', request.id))
           throw new ApiError(3004);
 
+        const now = new Date();
         const received = await db
           .select({ id: files.id, name: files.name, originalName: files.originalName })
           .from(files)
-          .where(and(eq(files.fileRequestId, request.id), eq(files.userId, request.userId)))
+          .where(
+            and(
+              eq(files.fileRequestId, request.id),
+              eq(files.userId, request.userId),
+              isNull(files.password),
+              or(isNull(files.deletesAt), gt(files.deletesAt, now)),
+              or(isNull(files.maxViews), lt(files.views, files.maxViews)),
+            ),
+          )
           .orderBy(desc(files.createdAt));
 
         if (!received.length) throw new ApiError(1025);
@@ -78,7 +88,7 @@ export default typedPlugin(
           `attachment; filename="${sanitized}"; filename*=UTF-8''${encodeURIComponent(dl)}`,
         );
 
-        const zip = new ZipArchive({ zlib: { level: 9 } });
+        const zip = new ZipArchive({ zlib: { level: 1 } });
         const streams: Readable[] = [];
         let failed = false;
 
@@ -118,7 +128,7 @@ export default typedPlugin(
               continue;
             }
 
-            const preferred = file.originalName || file.name;
+            const preferred = (file.originalName && sanitizeFilename(file.originalName)) || file.name;
             let entryName = preferred;
             if (usedNames.has(entryName)) entryName = `${file.id}_${preferred}`;
             usedNames.add(entryName);

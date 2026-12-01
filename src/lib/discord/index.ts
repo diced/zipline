@@ -441,6 +441,12 @@ export function validateDiscordFileRequestPreview(
   const preview = serializeDiscordComponentEmbed(discordComponentEmbed, {
     user,
     link: { returned: 'https://zipline.example/request/link', raw: 'https://zipline.example/request/link' },
+    fileRequest: {
+      id: 'request',
+      name: 'File Request',
+      route: '/request',
+      vanity: 'link',
+    },
   });
 
   if (!preview) throw new ApiError(1000, 'The Components V2 layout is invalid or exceeds Discord limits.');
