@@ -1,0 +1,475 @@
+{
+  "title": "設定",
+  "loading": "載入中…",
+  "tabs": {
+    "account": "帳號",
+    "dashboard": "儀表板",
+    "fileView": "檔案檢視",
+    "security": "安全性",
+    "tools": "上傳器與匯出"
+  },
+  "user": {
+    "title": "使用者",
+    "tokenCopyTooltip": "點擊複製權杖 (Token)",
+    "tokenLabel": "權杖 (Token)",
+    "tokenHidden": "[點擊顯示]",
+    "form": {
+      "username": {
+        "label": "使用者名稱",
+        "required": "必須填寫使用者名稱"
+      },
+      "password": {
+        "label": "密碼",
+        "description": "若不變更密碼請留空"
+      },
+      "currentPassword": {
+        "label": "目前密碼",
+        "description": "變更密碼時必須填寫。",
+        "required": "請輸入您目前的密碼以進行變更"
+      }
+    },
+    "notifications": {
+      "error": {
+        "title": "更新使用者時發生錯誤"
+      },
+      "updated": {
+        "message": "使用者資料已更新"
+      }
+    }
+  },
+  "avatar": {
+    "title": "大頭貼",
+    "placeholder": "上傳新的大頭貼...",
+    "previewNew": "新大頭貼預覽",
+    "previewCurrent": "目前大頭貼預覽",
+    "proposedAlt": "擬定的大頭貼",
+    "currentAlt": "使用者大頭貼",
+    "remove": "移除大頭貼",
+    "notifications": {
+      "error": {
+        "title": "更新大頭貼時發生錯誤"
+      },
+      "updated": {
+        "message": "大頭貼已更新"
+      }
+    }
+  },
+  "sessions": {
+    "title": "工作階段",
+    "summary": "您目前已在其他 {{amount}} 部裝置上登入",
+    "view": "檢視工作階段",
+    "logoutBrowser": "登出此瀏覽器",
+    "logoutAll": "登出所有裝置",
+    "empty": "找不到其他工作階段",
+    "table": {
+      "client": "用戶端",
+      "device": "裝置",
+      "loggedInAt": "登入時間"
+    },
+    "modals": {
+      "logoutAll": {
+        "title": "確定要登出所有裝置嗎？",
+        "message": "您確定要登出所有裝置嗎？這將會登出除了目前裝置以外的所有裝置。",
+        "confirm": "登出"
+      },
+      "logoutDevice": {
+        "title": "確定要登出此裝置嗎？",
+        "message": "您確定要登出這部裝置嗎？",
+        "confirm": "登出"
+      }
+    },
+    "notifications": {
+      "loggedOutAll": "已登出所有裝置",
+      "loggedOutDevice": "已登出該裝置"
+    }
+  },
+  "quickLinks": {
+    "title": "快速連結",
+    "description": "將連結新增至首頁頂部以便快速存取。",
+    "reorder": "重新排序 {{name}}",
+    "saveError": "無法儲存快速連結。"
+  },
+  "dashboard": {
+    "title": "儀表板設定",
+    "description": "這些設定會自動儲存在您的 <b>瀏覽器。</b>",
+    "sections": {
+      "appearance": "外觀",
+      "uploads": "上傳與連結",
+      "files": "檔案與預覽",
+      "home": "首頁"
+    },
+    "disableMediaPreview": {
+      "label": "停用媒體預覽",
+      "description": "停用儀表板中的檔案預覽。如果您有大量媒體檔案，這有助於節省流量並加快儀表板載入速度，但同時也會停用檔案檢視器，並針對支援的檔案顯示一般檔案圖示而非預覽畫面。"
+    },
+    "mediaAutoMuted": {
+      "label": "靜音影片與音訊預覽",
+      "description": "啟用後，檔案檢視器中的影片和音訊將以靜音方式自動播放。關閉此選項將嘗試立即播放聲音，但瀏覽器可能會在您與頁面互動前封鎖非靜音的自動播放。"
+    },
+    "warnDeletion": {
+      "label": "刪除時顯示警告",
+      "description": "刪除項目時顯示警告。停用此選項後，檔案、網址等項目將會直接刪除而不另行警告！資料夾、使用者與批次操作不受此規則限制，刪除前一律會顯示警告。"
+    },
+    "fileNavButtons": {
+      "label": "檔案導覽按鈕",
+      "description": "在檔案檢視器的左右兩側顯示上一個／下一個按鈕，方便在檔案之間切換。"
+    },
+    "homeShowRecents": {
+      "label": "顯示最近項目",
+      "description": "在首頁顯示最近的上傳與登入紀錄。"
+    },
+    "homeShowActivity": {
+      "label": "顯示活動紀錄",
+      "description": "在首頁以圖表顯示您最近的活動紀錄。"
+    },
+    "homeShowTypes": {
+      "label": "顯示檔案類型",
+      "description": "在首頁顯示檔案類型統計表。"
+    },
+    "fileViewer": {
+      "label": "檔案檢視器",
+      "description": "選擇點擊檔案時要開啟的檔案檢視器。",
+      "options": {
+        "fullscreen": "全螢幕（測試版）",
+        "default": "預設（彈出視窗）"
+      }
+    },
+    "domain": {
+      "label": "預設網域",
+      "description": "設定在儀表板任何位置複製連結時所使用的預設網域。留空或選擇「預設網域」以使用目前提供儀表板服務的網域。"
+    },
+    "theme": {
+      "label": "佈景主題",
+      "description": "儀表板使用的佈景主題。這僅會變更您瀏覽器上的視覺外觀，不會影響其他使用者。",
+      "system": "跟隨系統"
+    },
+    "themeDark": {
+      "label": "深色主題",
+      "description": "當您的系統處於深色模式時，儀表板所使用的佈景主題。"
+    },
+    "themeLight": {
+      "label": "淺色主題",
+      "description": "當您的系統處於淺色模式時，儀表板所使用的佈景主題。"
+    },
+    "fileDropBehavior": {
+      "label": "檔案拖放行為",
+      "description": "選擇在上傳頁面以外的儀表板頁面拖放檔案時的處理方式。立即上傳將套用您目前的上傳選項。"
+    },
+    "filePasteBehavior": {
+      "label": "貼上行為",
+      "description": "選擇在文字欄位與上傳頁面以外的儀表板頁面貼上檔案或文字時的處理方式。立即上傳將套用您目前的上傳選項。"
+    },
+    "uploadBehavior": {
+      "disabled": "停用",
+      "review": "開啟上傳頁面",
+      "upload": "立即上傳"
+    }
+  },
+  "fileView": {
+    "title": "檢視檔案",
+    "variablesHint": "所有文字欄位都支援使用 <anchor>變數。</anchor>",
+    "disableTextFiles": {
+      "label": "停用文字檔案檢視",
+      "description": "停用透過檢視路由 (view-routes) 檢視文字檔案。此設定不會影響其他檔案類型，且即使已停用檢視路由仍會生效。"
+    },
+    "enabled": {
+      "label": "啟用檢視路由",
+      "description": "啟用透過可自訂的檢視路由 (view-routes) 來檢視檔案"
+    },
+    "showMimetype": {
+      "label": "顯示 Mime 類型",
+      "description": "在檢視路由中顯示檔案的 Mime 類型"
+    },
+    "showTags": {
+      "label": "顯示標籤",
+      "description": "在檢視路由中顯示檔案的標籤"
+    },
+    "showFolder": {
+      "label": "顯示資料夾",
+      "description": "若適用，在檢視路由中顯示所屬資料夾的名稱／連結"
+    },
+    "content": {
+      "label": "檢視內容",
+      "description": "變更檢視路由內的顯示內容。支援大多數 HTML 語法，但不支援使用 JavaScript。"
+    },
+    "align": {
+      "label": "檢視內容對齊方式",
+      "description": "變更檢視路由內顯示內容的對齊方式",
+      "options": {
+        "left": "靠左",
+        "center": "置中",
+        "right": "靠右"
+      }
+    },
+    "embed": {
+      "label": "啟用嵌入預覽 (Embed)",
+      "description": "啟用以下嵌入屬性。這些屬性會利用 OpenGraph 標籤運作，且必須先啟用「檢視路由」才能生效。"
+    },
+    "embedMediaOnly": {
+      "label": "僅限媒體的連結預覽",
+      "description": "當嵌入預覽關閉時，仍加入 OpenGraph 圖片／影片標籤，讓 Discord 與類似應用程式僅展開媒體內容（不包含自訂標題、說明或網站名稱）。您貼上的網址則會以純文字保留在訊息中。"
+    },
+    "embedTitle": {
+      "label": "嵌入標題"
+    },
+    "embedDescription": {
+      "label": "嵌入說明"
+    },
+    "embedSiteName": {
+      "label": "嵌入網站名稱"
+    },
+    "embedColor": {
+      "label": "嵌入顏色"
+    },
+    "notifications": {
+      "error": {
+        "title": "更新檢視設定時發生錯誤"
+      },
+      "updated": {
+        "message": "檢視設定已更新"
+      }
+    }
+  },
+  "oauth": {
+    "description": "管理您已連結的 OAuth 驗證提供者。",
+    "link": "連結 {{provider}} 帳號",
+    "unlink": "取消連結 {{provider}} 帳號",
+    "notifications": {
+      "unlinkFailed": {
+        "title": "取消連結帳號失敗"
+      },
+      "unlinked": {
+        "title": "已取消連結帳號",
+        "message": "您的 {{provider}} 帳號已取消連結。"
+      }
+    }
+  },
+  "mfa": {
+    "title": "多重要素驗證",
+    "description": "設定兩步驟驗證 (2FA) 或通行密鑰 (Passkey)，為您的帳號增添額外的安全防護。",
+    "totp": {
+      "enable": "啟用 2FA",
+      "disable": "停用 2FA",
+      "modal": {
+        "enableTitle": "啟用兩步驟驗證",
+        "disableTitle": "停用兩步驟驗證",
+        "disableInstructions": "請在下方輸入驗證器應用程式顯示的 6 位數驗證碼，以確認停用 2FA。",
+        "step1": "<b>步驟 1</b> 開啟或下載支援掃描 QR Code 或手動輸入金鑰的驗證器應用程式。常見選擇包括 <twofas>2FAs</twofas>、<google>Google Authenticator</google>、<microsoft>Microsoft Authenticator</microsoft> 以及 <apple>Apple 密碼</apple>。",
+        "step2": "<b>步驟 2</b> 使用您的驗證器應用程式掃描下方的 QR Code 以啟用 2FA。",
+        "qrAlt": "qr code {{secret}}",
+        "manualEntry": "如果您無法掃描 QR Code，可以在驗證器應用程式中手動輸入以下金鑰：<code>{{secret}}</code>",
+        "step3": "<b>步驟 3</b> 在下方輸入驗證器應用程式顯示的 6 位數驗證碼，以完成 2FA 設定。"
+      },
+      "invalidPin": "驗證碼無效",
+      "notifications": {
+        "enabled": {
+          "title": "已啟用 2FA",
+          "message": "您已成功為帳號啟用 2FA。"
+        },
+        "disabled": {
+          "title": "已停用 2FA",
+          "message": "您已成功為帳號停用 2FA。"
+        }
+      }
+    },
+    "passkeys": {
+      "manage": "管理通行密鑰 (Passkey)",
+      "created": "通行密鑰建立於 <created />",
+      "createdAndUsed": "通行密鑰建立於 <created />，最後使用於 <lastUsed />。",
+      "legacyWarning": "警告：此密碼金鑰是以舊版 Zipline 建立，在此版本中 <b>將無法</b> 運作。請刪除並重新建立此密碼金鑰，以確保相容性。",
+      "create": "建立通行密鑰",
+      "createError": "建立通行密鑰時發生錯誤，請稍後再試",
+      "createErrorFallback": "建立通行密鑰時發生錯誤",
+      "namePrompt": "為此通行密鑰指定一個名稱，方便日後辨識。",
+      "namePlaceholder": "通行密鑰名稱",
+      "modals": {
+        "remove": {
+          "message": "您的瀏覽器與裝置可能仍會將「{{name}}」顯示為登入選項。若要將其完全移除，您必須透過裝置的設定手動刪除。",
+          "confirm": "移除「{{name}}」"
+        }
+      },
+      "notifications": {
+        "saveError": {
+          "title": "儲存通行密鑰時發生錯誤"
+        },
+        "saved": {
+          "title": "通行密鑰已儲存！",
+          "message": "您的通行密鑰已成功儲存。"
+        },
+        "removeError": {
+          "title": "移除通行密鑰時發生錯誤"
+        },
+        "removed": {
+          "title": "通行密鑰已移除！",
+          "message": "您的通行密鑰已成功移除。"
+        }
+      }
+    }
+  },
+  "exports": {
+    "title": "匯出檔案",
+    "new": "新增匯出",
+    "empty": "找不到匯出紀錄。點擊上方按鈕以開始新的匯出。",
+    "table": {
+      "id": "ID",
+      "started": "開始時間",
+      "files": "檔案數量",
+      "size": "大小",
+      "completed": "{{id}} 已完成",
+      "inProgress": "{{id}} 進行中"
+    },
+    "modals": {
+      "new": {
+        "title": "確定要建立新的匯出嗎？",
+        "message": "您確定要開始新的匯出嗎？如果您有大量檔案，這可能需要一點時間。",
+        "confirm": "開始匯出"
+      }
+    },
+    "notifications": {
+      "started": {
+        "title": "已開始匯出",
+        "message": "匯出作業已啟動，您可以在下方表格中查看進度狀態"
+      },
+      "deleted": {
+        "message": "已刪除匯出紀錄"
+      }
+    }
+  },
+  "generators": {
+    "title": "產生上傳器",
+    "description": "產生上傳工具的設定與腳本。Flameshot 與 Shell 腳本產生器僅支援 Linux 與 macOS。",
+    "logoAlt": "{{name}} 標誌",
+    "shellScript": "Shell 腳本",
+    "desc": {
+      "flameshot": "若要使用此腳本，您需要先安裝 <flameshotLink>Flameshot</flameshotLink>、<curlLink><code>curl</code></curlLink>、<jqLink><code>jq</code></jqLink> 以及 <xclipLink><code>xclip</code>（僅限 Linux）</xclipLink>。此腳本僅適用於 Linux 與 macOS（請參閱下方選項）。",
+      "ishare": "此產生器需要在 macOS 上安裝 <anchor>ishare</anchor>。此上傳器僅適用於 macOS。",
+      "itake": "此產生器需要在 macOS 上安裝 <anchor>iTake</anchor>。此上傳器僅適用於 macOS。",
+      "shell": "若要使用此腳本，您需要先安裝 <code>bash</code>、<curlLink><code>curl</code></curlLink>、<fileLink><code>file</code></fileLink>、<jqLink><code>jq</code></jqLink> 以及 <xclipLink><code>xclip</code>（僅限 Linux）</xclipLink>。此腳本僅適用於 Linux 與 macOS（請參閱下方選項）。"
+    },
+    "modal": {
+      "title": "產生 {{name}} 上傳器",
+      "destinationType": {
+        "label": "目標類型",
+        "description": "選擇您要產生的目標類型",
+        "options": {
+          "file": "上傳檔案",
+          "url": "縮短網址"
+        }
+      },
+      "format": {
+        "label": "命名格式",
+        "description": "上傳檔案時使用的檔名格式，若填寫「檔案名稱」欄位將會覆蓋此設定。",
+        "options": {
+          "default": "預設",
+          "random": "隨機字串",
+          "date": "日期",
+          "uuid": "UUID",
+          "name": "使用原始檔名",
+          "gfycat": "Gfycat 風格名稱"
+        }
+      },
+      "compression": {
+        "label": "壓縮率",
+        "description": "套用於圖片的壓縮等級（僅限圖片）。留空則不進行壓縮。"
+      },
+      "maxViews": {
+        "label": "最大檢視次數",
+        "description": "檔案或網址在自動刪除前可被檢視的最大次數。留空則不限制檢視次數。"
+      },
+      "overrideDomain": {
+        "label": "覆蓋網域",
+        "description": "使用此值覆蓋預設網域，這將會變更上傳後回傳的網址網域。留空以使用預設網域。",
+        "default": "預設網域"
+      },
+      "otherOptions": "其他選項",
+      "addOriginalName": {
+        "label": "保留原始檔名",
+        "description": "附加原始檔案名稱，使下載檔案時能使用原始檔名。儲存的檔名仍會套用「命名格式」選項。"
+      },
+      "extensionless": {
+        "label": "無副檔名網址",
+        "description": "從回傳的網址中移除副檔名（仍可透過加上副檔名存取該檔案）。此選項僅在伺服器已設定允許無副檔名網址時有效。"
+      },
+      "xshareCompatibility": {
+        "label": "Xshare 相容模式",
+        "description": "如果您選擇在 Android 上使用 Xshare 應用程式，請啟用此選項以確保相容性。產生的設定檔將無法用於 ShareX。"
+      },
+      "waylandCompatibility": {
+        "label": "啟用 Wayland 相容模式",
+        "description": "改用 <code>wl-copy</code> 而非 <code>xclip</code> 來將內容複製到剪貼簿。"
+      },
+      "macCompatibility": {
+        "label": "啟用 macOS 相容模式",
+        "description": "改用 <code>pbcopy</code> 而非 <code>xclip</code> 來將內容複製到剪貼簿。"
+      },
+      "compositorUnsupported": {
+        "label": "使用 Gnome、KDE 或 Sway 以外的桌面環境？",
+        "description": "如果您使用如 <anchor>Hyprland</anchor> 等合成器，此選項將設定 <code>XDG_CURRENT_DESKTOP=sway</code> 以解決 Flameshot 在 Wayland 上的錯誤。在 Xorg 環境下無需啟用此選項。"
+      },
+      "useEcho": {
+        "label": "使用 <code>echo</code> 輸出而非複製到剪貼簿",
+        "description": "僅將網址輸出至終端機，而不複製到剪貼簿。"
+      },
+      "waylandHelp": "如果您在 Wayland 上執行 Flameshot 時遇到問題，請參閱 <anchor>Wayland 指南</anchor>。"
+    }
+  },
+  "componentBuilder": {
+    "label": "啟用 Discord Components V2",
+    "description": "使用自訂的 Components V2 版面配置取代 Discord 的標準連結預覽。",
+    "limits": "Discord 允許最多 1 個根容器、總計最多 40 個元件、最多 10 個媒體庫項目，以及上限 3,000 位元組的資料負載。空白或超出大小限制的版面配置將不會加入頁面中。",
+    "configure": "設定元件",
+    "modalTitle": "Discord 元件 V2",
+    "componentCount_other": "已設定 {{count}} 個元件",
+    "reorder": "重新排序 {{type}}",
+    "addComponent": "元件類型",
+    "add": "新增元件",
+    "addButton": "新增按鈕",
+    "addMedia": "新增媒體",
+    "addText": "新增文字",
+    "removeButton": "移除按鈕",
+    "removeMedia": "移除媒體",
+    "removeText": "移除文字",
+    "removeComponent": "移除元件",
+    "buttonNumber": "按鈕 {{number}}",
+    "mediaNumber": "媒體 {{number}}",
+    "textNumber": "文字 {{number}}",
+    "types": {
+      "1": "動作列 (Action Row)",
+      "9": "區塊 (Section)",
+      "10": "文字顯示 (Text Display)",
+      "12": "媒體庫 (Media Gallery)",
+      "14": "分隔線 (Separator)"
+    },
+    "fields": {
+      "id": "元件 ID",
+      "idDescription": "選填的數字識別碼",
+      "buttonUrl": "按鈕網址",
+      "buttonLabel": "按鈕標籤",
+      "emojiName": "表情符號",
+      "emojiNameDescription": "Unicode 表情符號，或自訂表情符號的名稱",
+      "emojiId": "自訂表情符號 ID",
+      "disabled": "停用",
+      "animatedEmoji": "動態自訂表情符號",
+      "markdown": "Markdown 內容",
+      "markdownDescription": "支援 Discord Markdown 語法與 Zipline 變數",
+      "divider": "顯示分隔線",
+      "spacing": "間距",
+      "small": "小",
+      "large": "大",
+      "mediaUrl": "媒體網址",
+      "mediaUrlDescription": "請使用直接的 HTTP(S) 圖片網址或支援的 Zipline 變數。",
+      "altText": "替代文字",
+      "spoiler": "暴雷遮罩 (Spoiler)",
+      "accessory": "區塊配件",
+      "linkButton": "連結按鈕",
+      "thumbnail": "縮圖",
+      "accentColor": "容器強調色",
+      "containerSpoiler": "將整個容器標記為暴雷遮罩"
+    },
+    "notifications": {
+      "invalidLayout": {
+        "title": "無效的 Discord 元件嵌入設定"
+      }
+    }
+  }
+}

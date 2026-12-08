@@ -1,0 +1,553 @@
+{
+  "sections": {
+    "discord": {
+      "name": "Discord Webhook",
+      "description": "Discord Webhook"
+    },
+    "httpWebhook": {
+      "name": "HTTP Webhook",
+      "description": "POST"
+    },
+    "mfa": {
+      "description": "TOTP",
+      "name": "多重要素驗證"
+    },
+    "oauth": {
+      "name": "OAuth",
+      "description": "OAuth"
+    },
+    "pwa": {
+      "name": "PWA",
+      "description": "漸進式網頁應用程式設定"
+    },
+    "ratelimit": {
+      "description": "API",
+      "name": "速率限制"
+    },
+    "core": {
+      "name": "核心",
+      "description": "一般伺服器設定"
+    },
+    "chunks": {
+      "name": "分段上傳",
+      "description": "分段上傳設定"
+    },
+    "domains": {
+      "name": "網域",
+      "description": "新增自訂網域"
+    },
+    "features": {
+      "name": "功能",
+      "description": "設定各項功能"
+    },
+    "files": {
+      "name": "檔案",
+      "description": "檔案上傳設定"
+    },
+    "invites": {
+      "name": "邀請",
+      "description": "邀請設定"
+    },
+    "tasks": {
+      "name": "排程工作",
+      "description": "背景工作執行間隔"
+    },
+    "urls": {
+      "name": "短網址",
+      "description": "設定短網址相關選項"
+    },
+    "website": {
+      "name": "網站",
+      "description": "網站相關設定，例如標題與說明"
+    },
+    "settings": {
+      "name": "伺服器設定"
+    }
+  },
+  "core": {
+    "returnHttpsUrls": {
+      "label": "HTTPS",
+      "description": "傳回使用 HTTPS 通訊協定的 URL。"
+    },
+    "trustProxy": {
+      "label": "Proxy",
+      "description": "信任來自下列受信任 Proxy 的 X-Forwarded-* 標頭。需要重新啟動伺服器。"
+    },
+    "trustedProxies": {
+      "label": "受信任的 Proxy",
+      "description": "請輸入您的反向 Proxy 的 IPv4/IPv6 位址或 CIDR，並以逗號分隔。僅包含受信任的 Proxy，不要包含用戶端網路。若清單為空，將忽略轉送標頭，且位於同一個 Proxy 後方的所有用戶端會共用速率限制。需要重新啟動伺服器。"
+    },
+    "defaultDomain": {
+      "label": "預設網域",
+      "description": "產生網址時使用的網域，此值不應包含通訊協定。"
+    },
+    "tempDirectory": {
+      "label": "暫存目錄",
+      "description": "用來儲存暫存檔案的目錄。若路徑無效，部分功能可能會失效。需要重新啟動伺服器。"
+    }
+  },
+  "discord": {
+    "main": {
+      "webhookUrl": {
+        "label": "Webhook URL",
+        "description": "用於傳送通知的 Discord Webhook URL"
+      },
+      "avatarUrl": {
+        "description": "Webhook 的大頭貼",
+        "label": "頭像網址"
+      },
+      "username": {
+        "label": "使用者名稱",
+        "description": "傳送通知時使用的使用者名稱"
+      }
+    },
+    "notification": {
+      "webhookUrl": {
+        "label": "Webhook URL",
+        "description": "用於傳送通知的 Discord Webhook URL。若留空，將使用主要的 Webhook URL"
+      },
+      "avatarUrl": {
+        "description": "Webhook 的頭像。若留空，將使用主要頭像",
+        "label": "頭像網址"
+      },
+      "content": {
+        "description": "Embed",
+        "label": "內容"
+      },
+      "embed": {
+        "description": "以內嵌訊息傳送通知。這樣可在下方進行更多自訂。",
+        "label": "嵌入訊息"
+      },
+      "username": {
+        "label": "使用者名稱",
+        "description": "傳送通知時使用的使用者名稱。若留空，將使用主要使用者名稱"
+      }
+    },
+    "onUpload": {
+      "title": "上傳時"
+    },
+    "onShorten": {
+      "title": "產生短網址時"
+    },
+    "embed": {
+      "title": {
+        "label": "標題",
+        "description": "嵌入訊息的標題"
+      },
+      "description": {
+        "label": "說明",
+        "description": "嵌入訊息的說明"
+      },
+      "footer": {
+        "label": "頁尾",
+        "description": "嵌入訊息的頁尾"
+      },
+      "color": {
+        "label": "顏色",
+        "description": "嵌入訊息的顏色"
+      },
+      "thumbnail": {
+        "label": "縮圖",
+        "description": "在嵌入訊息中顯示縮圖（若檔案為圖片則顯示該圖片）"
+      },
+      "imageOrVideo": {
+        "label": "圖片／影片",
+        "description": "在嵌入訊息中顯示圖片或影片"
+      },
+      "timestamp": {
+        "label": "時間戳記",
+        "description": "在嵌入訊息中顯示時間戳記"
+      },
+      "url": {
+        "label": "網址",
+        "description": "讓標題可點擊並連結至該檔案的網址"
+      }
+    }
+  },
+  "features": {
+    "robotsTxt": {
+      "description": "啟用 /robots.txt 以阻止搜尋爬蟲。需要重新啟動伺服器。"
+    },
+    "oauthRegistration": {
+      "label": "OAuth 註冊",
+      "description": "允許使用者透過 OAuth 提供者註冊帳號。"
+    },
+    "thumbnailsNumberThreads": {
+      "description": "用於產生縮圖的執行緒數量，通常為 CPU 執行緒數。需要重新啟動伺服器。",
+      "placeholder": "...",
+      "label": "縮圖執行緒數量"
+    },
+    "versionChecking": {
+      "description": "向 GitHub 查詢更新，並在側邊欄向所有使用者顯示狀態。",
+      "label": "版本檢查"
+    },
+    "imageCompression": {
+      "label": "圖片壓縮",
+      "description": "允許使用者壓縮圖片。"
+    },
+    "healthcheck": {
+      "label": "健康檢查",
+      "description": "啟用供正常運作監控使用的健康檢查路由。需要重新啟動伺服器。"
+    },
+    "userRegistration": {
+      "label": "使用者註冊",
+      "description": "允許使用者在此伺服器註冊帳號。"
+    },
+    "deleteOnMaxViews": {
+      "label": "達瀏覽上限時刪除",
+      "description": "在檔案或短網址達到最大瀏覽次數後自動刪除。需要重新啟動伺服器。"
+    },
+    "metricsEnabled": {
+      "label": "啟用指標統計",
+      "description": "啟用伺服器指標統計。需要重新啟動伺服器。"
+    },
+    "metricsAdminOnly": {
+      "label": "僅限管理員查看指標統計",
+      "description": "需要管理員權限才能查看指標統計。"
+    },
+    "metricsShowUserSpecific": {
+      "label": "顯示個別使用者指標統計",
+      "description": "向所有使用者顯示每位使用者的專屬指標統計。"
+    },
+    "dividers": {
+      "thumbnails": "縮圖",
+      "versionChecking": "版本檢查"
+    },
+    "thumbnailsEnabled": {
+      "label": "啟用縮圖",
+      "description": "啟用影片縮圖產生功能。需要重新啟動伺服器。"
+    },
+    "thumbnailsInstantaneous": {
+      "label": "即時產生縮圖",
+      "description": "檔案上傳後立即產生縮圖，而不必等待排程工作執行。"
+    },
+    "thumbnailsFormat": {
+      "label": "縮圖格式",
+      "description": "縮圖的輸出格式。需要重新啟動伺服器。"
+    }
+  },
+  "files": {
+    "assumeMimetypes": {
+      "label": "假設 Mime 類型",
+      "description": "根據檔案的副檔名來推測其 mime 類型。"
+    },
+    "disabledTypes": {
+      "description": "要停用的 Mime 類型，以逗號分隔。如果要停用 Mime 類型，建議啟用「推測 Mime 類型」設定，因為這樣也會封鎖具有對應副檔名的檔案。",
+      "label": "停用的類型"
+    },
+    "disabledTypesDefault": {
+      "label": "已停用類型的預設 MIME",
+      "description": "用於已停用類型的預設 MIME 類型。留空則會完全封鎖已停用的類型。"
+    },
+    "removeGpsMetadata": {
+      "label": "移除 GPS 中繼資料",
+      "description": "從檔案中移除 GPS 中繼資料。"
+    },
+    "extensionlessUrls": {
+      "description": "允許不含副檔名的檔案連結（例如使用 /u/uuid，而不是 /u/uuid.png）。上傳回應仍會包含副檔名。",
+      "label": "無副檔名網址"
+    },
+    "randomWordsNumAdjectives": {
+      "description": "random-words/gfycat 格式要使用的形容詞數量。",
+      "label": "隨機詞彙形容詞數量"
+    },
+    "randomWordsSeparator": {
+      "description": "random-words/gfycat 格式要使用的分隔符號。",
+      "label": "隨機詞彙分隔符號"
+    },
+    "route": {
+      "label": "路由",
+      "description": "檔案上傳所使用的路由。需要重新啟動伺服器。"
+    },
+    "length": {
+      "label": "長度",
+      "description": "檔案名稱的長度（適用於隨機產生的名稱）。"
+    },
+    "defaultFormat": {
+      "label": "預設格式",
+      "description": "檔案名稱所使用的預設格式。"
+    },
+    "disabledExtensions": {
+      "label": "停用的副檔名",
+      "description": "要停用的副檔名，以逗號分隔。"
+    },
+    "maxFileSize": {
+      "label": "檔案大小上限",
+      "description": "允許的最大檔案大小。"
+    },
+    "defaultDateFormat": {
+      "label": "預設日期格式",
+      "description": "所使用的預設日期格式。"
+    },
+    "defaultExpiration": {
+      "label": "預設到期時間",
+      "description": "檔案的預設到期時間。"
+    },
+    "maxExpiration": {
+      "label": "最長到期時間",
+      "description": "檔案允許的最長到期時間。"
+    },
+    "defaultCompressionFormat": {
+      "label": "預設壓縮格式",
+      "description": "僅指定壓縮百分比時所使用的預設圖片壓縮格式。"
+    },
+    "maxFilesPerUpload": {
+      "label": "每次上傳檔案數上限",
+      "description": "每次上傳允許的最大檔案數量。需要重新啟動伺服器。"
+    }
+  },
+  "httpWebhook": {
+    "onUpload": {
+      "description": "檔案上傳時要傳送 POST 要求的 URL。",
+      "label": "上傳時"
+    },
+    "onShorten": {
+      "description": "縮短 URL 時要傳送 POST 要求的 URL。",
+      "label": "產生短網址時"
+    }
+  },
+  "mfa": {
+    "passkeysEnabled": {
+      "description": "啟用無密碼登入，可使用 WebAuthn 密碼金鑰，例如手機、安全金鑰等。",
+      "label": "通行金鑰"
+    },
+    "passkeysRpId": {
+      "label": "依賴方 ID",
+      "description": "用於 WebAuthn 密碼金鑰的依賴方 ID (RP ID)。"
+    },
+    "passkeysOrigin": {
+      "label": "來源",
+      "description": "用於 WebAuthn 密碼金鑰的來源。"
+    },
+    "totpEnabled": {
+      "label": "啟用 TOTP",
+      "description": "透過驗證器應用程式啟用基於時間的一次性密碼。"
+    },
+    "totpIssuer": {
+      "description": "用於 TOTP 權杖的簽發者。",
+      "label": "發行者"
+    }
+  },
+  "oauth": {
+    "intro": "若要使用 OAuth，必須在 <anchor>功能</anchor> 區段中啟用「OAuth 註冊」設定。如果遇到問題，請在儲存後嘗試重新啟動 Zipline。",
+    "bypassLocalLogin": {
+      "description": "略過本機登入頁面並重新導向至 OAuth 提供者，此功能僅在啟用單一提供者時有效。",
+      "label": "略過本機登入"
+    },
+    "loginOnly": {
+      "description": "禁止透過 OAuth 建立新帳號。現有使用者仍可登入或連結提供者。",
+      "label": "僅限登入"
+    },
+    "provider": {
+      "clientId": "{{provider}} 用戶端 ID",
+      "clientSecret": "{{provider}} 用戶端密鑰",
+      "redirectUrl": {
+        "label": "{{provider}} 重新導向 URL",
+        "description": "登入時要使用的重新導向 URL，用來取代主機。如果 Zipline 產生的 URL 能正常運作，則不需要設定此項。"
+      }
+    },
+    "discord": {
+      "allowedIds": {
+        "label": "Discord 允許的 ID",
+        "description": "以逗號分隔的 Discord 使用者 ID 清單，這些使用者可以登入。留空則停用允許清單。"
+      },
+      "deniedIds": {
+        "label": "Discord 拒絕的 ID",
+        "description": "以逗號分隔的 Discord 使用者 ID 清單，這些使用者將無法登入。留空則停用拒絕清單。"
+      }
+    },
+    "oidc": {
+      "authorizeUrl": "OIDC 授權 URL",
+      "tokenUrl": "OIDC 權杖 URL",
+      "userinfoUrl": "OIDC 使用者資訊 URL",
+      "endSessionUrl": {
+        "label": "OIDC 結束工作階段 URL",
+        "description": "來自您的 OIDC 提供者的 end_session_endpoint。留空則僅登出 Zipline。"
+      }
+    }
+  },
+  "pwa": {
+    "intro": "啟用 PWA 後，請重新整理頁面以查看變更。",
+    "enabled": {
+      "label": "PWA 已啟用",
+      "description": "允許使用者在其裝置上安裝 Zipline PWA。"
+    },
+    "title": {
+      "description": "PWA 的標題",
+      "label": "標題"
+    },
+    "shortName": {
+      "description": "PWA 的簡稱",
+      "label": "簡稱"
+    },
+    "description": {
+      "description": "PWA 的描述",
+      "label": "說明"
+    },
+    "themeColor": {
+      "description": "PWA 的主題顏色",
+      "label": "佈景主題色彩"
+    },
+    "backgroundColor": {
+      "description": "PWA 的背景顏色",
+      "label": "背景色彩"
+    }
+  },
+  "ratelimit": {
+    "allowList": {
+      "description": "以逗號分隔的 IP 位址清單，這些位址不受速率限制。",
+      "label": "允許清單"
+    },
+    "intro": "所有選項皆需重新啟動才會生效。",
+    "enabled": {
+      "label": "啟用速率限制",
+      "description": "啟用伺服器速率限制。"
+    },
+    "adminBypass": {
+      "label": "管理員略過限制",
+      "description": "允許管理員略過速率限制。"
+    },
+    "max": {
+      "label": "請求數上限",
+      "description": "時間視窗內允許的最大請求數；若未設定時間視窗，則為達到上限前的最大請求總數。"
+    },
+    "window": {
+      "label": "時間視窗",
+      "description": "允許最大請求數的時間視窗（秒）。"
+    }
+  },
+  "tasks": {
+    "intro": "所有選項都需要重新啟動才會生效。將值設為 <code>0</code> 會停用該工作。",
+    "metricsInterval": {
+      "description": "收集指標資料的頻率。設為較低的值可取得更即時的指標，但可能會增加 CPU 使用量。",
+      "label": "指標統計間隔"
+    },
+    "deleteInterval": {
+      "label": "刪除過期檔案間隔",
+      "description": "檢查並刪除過期檔案的頻率。"
+    },
+    "clearInvitesInterval": {
+      "label": "清除邀請間隔",
+      "description": "檢查並清除已過期或已使用邀請的頻率。"
+    },
+    "maxViewsInterval": {
+      "label": "達瀏覽上限檢查間隔",
+      "description": "檢查並刪除已達最大瀏覽次數檔案的頻率。"
+    },
+    "thumbnailsInterval": {
+      "label": "縮圖產生間隔",
+      "description": "檢查並為影片檔案產生縮圖的頻率。"
+    },
+    "cleanThumbnailsInterval": {
+      "label": "清理縮圖間隔",
+      "description": "檢查並從檔案系統或資料庫刪除孤立縮圖的頻率。"
+    }
+  },
+  "website": {
+    "externalLinks": {
+      "description": "要在頁尾顯示的外部連結。此值必須是有效的 JSON，格式為包含 \"name\" 和 \"url\" 屬性之物件的陣列。例如：[{\"name\": \"GitHub\", \"url\": \"https://github.com/diced/zipline\"}]",
+      "label": "外部連結"
+    },
+    "errors": {
+      "invalidJson": "無效的 JSON"
+    },
+    "tos": {
+      "description": "用於服務條款的 Markdown (.md) 檔案路徑。",
+      "label": "服務條款"
+    },
+    "darkTheme": {
+      "description": "當預設佈景主題為 \"system\" 時，網站要使用的深色佈景主題。",
+      "label": "深色佈景主題"
+    },
+    "lightTheme": {
+      "description": "當預設佈景主題為 \"system\" 時，網站要使用的淺色佈景主題。",
+      "label": "淺色佈景主題"
+    },
+    "title": {
+      "label": "標題",
+      "description": "瀏覽器分頁與頁面頂部顯示的網站標題。"
+    },
+    "titleLogo": {
+      "label": "標題圖示",
+      "description": "標題圖示的網址，會顯示在標題左側。"
+    },
+    "loginBackground": {
+      "label": "登入背景",
+      "description": "登入背景所使用的網址。"
+    },
+    "loginBackgroundBlur": {
+      "label": "登入背景模糊",
+      "description": "是否模糊處理登入背景。"
+    },
+    "defaultAvatar": {
+      "label": "預設頭像",
+      "description": "預設頭像所使用的路徑。必須為圖片路徑，而非網址。"
+    },
+    "defaultTheme": {
+      "label": "預設佈景主題",
+      "description": "網站所使用的預設佈景主題。"
+    }
+  },
+  "invalidSection": "無效的設定區段",
+  "environmentOverrides": {
+    "title": "環境變數覆寫",
+    "description": "部分設定由環境變數管理，無法在此處變更。"
+  },
+  "notifications": {
+    "saveFailed": {
+      "title": "儲存設定失敗"
+    },
+    "saved": {
+      "message": "已儲存設定"
+    }
+  },
+  "chunks": {
+    "enabled": {
+      "label": "啟用分段上傳",
+      "description": "啟用分段上傳功能。"
+    },
+    "max": {
+      "label": "最大分段大小",
+      "description": "檔案被分割成多個分段前的最大上傳大小。"
+    },
+    "size": {
+      "label": "分段大小",
+      "description": "每個分段的大小。"
+    }
+  },
+  "domains": {
+    "input": {
+      "description": "輸入網域名稱"
+    },
+    "errors": {
+      "exists": "此網域已存在",
+      "updateFailed": "更新網域失敗"
+    },
+    "table": {
+      "columns": {
+        "domain": "網域"
+      }
+    },
+    "empty": "尚未新增任何網域。"
+  },
+  "invites": {
+    "enabled": {
+      "label": "啟用邀請",
+      "description": "啟用使用邀請連結註冊新使用者。"
+    },
+    "length": {
+      "label": "長度",
+      "description": "邀請碼的長度。"
+    }
+  },
+  "urls": {
+    "route": {
+      "label": "路由",
+      "description": "短網址所使用的路由。需要重新啟動伺服器。"
+    },
+    "length": {
+      "label": "長度",
+      "description": "短網址的長度（適用於隨機產生的名稱）。"
+    }
+  }
+}

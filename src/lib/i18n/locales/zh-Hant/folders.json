@@ -1,0 +1,137 @@
+{
+  "page": {
+    "title": "資料夾",
+    "titleWithFolder": "資料夾 {{separator}} {{name}}",
+    "createFolder": "建立資料夾",
+    "createSubfolder": "建立子資料夾",
+    "folderFiles": "{{name}} 的檔案",
+    "folderFilesWithCount": "{{name}} 的檔案（{{files}}）"
+  },
+  "create": {
+    "title": "建立資料夾",
+    "titleSubfolder": "建立子資料夾",
+    "name": {
+      "label": "名稱",
+      "placeholder": "輸入名稱...",
+      "required": "必須填寫名稱"
+    },
+    "public": {
+      "label": "公開",
+      "description": "公開資料夾對所有人皆可見"
+    }
+  },
+  "uploadsAlert": {
+    "message": "此資料夾允許匿名上傳。分享下方連結即可讓其他人上傳檔案至此資料夾。",
+    "copy": "複製網址",
+    "copied": "已複製網址"
+  },
+  "menu": {
+    "moreActions": "更多操作",
+    "open": "開啟資料夾",
+    "move": "移動資料夾",
+    "export": "匯出為 ZIP",
+    "makePrivate": "設為私人",
+    "makePublic": "設為公開",
+    "disallowUploads": "禁止匿名上傳",
+    "allowUploads": "允許匿名上傳",
+    "editName": "編輯名稱",
+    "copyUrl": "複製網址"
+  },
+  "card": {
+    "created": "建立時間：",
+    "updated": "更新時間：",
+    "public": "公開：",
+    "files": "檔案：",
+    "subfolders": "子資料夾："
+  },
+  "grid": {
+    "empty": "找不到任何資料夾",
+    "emptyFolder": "此資料夾為空",
+    "createHint": "建立資料夾後即可在此查看"
+  },
+  "table": {
+    "columns": {
+      "name": "名稱",
+      "public": "公開",
+      "uploads": "允許上傳？",
+      "created": "建立時間",
+      "updated": "最後更新時間",
+      "actions": "操作"
+    },
+    "subfolders_other": "{{count}} 個子資料夾",
+    "noRecords": "沒有子資料夾",
+    "copyLink": "複製資料夾連結",
+    "delete": "刪除資料夾"
+  },
+  "notifications": {
+    "visibilityFailed": "編輯資料夾可見性失敗",
+    "visibilityEdited": "已編輯資料夾可見性",
+    "nowPublic": "{{name}} 現已公開",
+    "nowPrivate": "{{name}} 現已設為私人",
+    "uploadsFailed": "編輯資料夾上傳原則失敗",
+    "uploadsEdited": "已編輯資料夾上傳原則",
+    "uploadsAllowed": "{{name}} 現在將允許匿名上傳",
+    "uploadsDisallowed": "{{name}} 將不再允許匿名上傳"
+  },
+  "delete": {
+    "title": "要刪除「{{name}}」嗎？",
+    "cannotUndo": "此操作無法復原。",
+    "containsFilesAndSubfolders": "此資料夾包含 {{files}} 個檔案與 {{subfolders}} 個子資料夾。你想如何處理它們？",
+    "containsFiles": "此資料夾包含 {{files}} 個檔案。你想如何處理它們？",
+    "containsSubfolders": "此資料夾包含 {{subfolders}} 個子資料夾。你想如何處理它們？",
+    "options": {
+      "root": "將內容移至根資料夾",
+      "folder": "將內容移至其他資料夾",
+      "cascade": "刪除子資料夾（檔案移至根目錄）",
+      "cascadeFiles": "刪除子資料夾及其中的檔案（串聯刪除）"
+    },
+    "target": {
+      "label": "目標資料夾",
+      "placeholder": "選擇資料夾"
+    },
+    "warningCascade": "警告：這將會永久刪除此資料夾內的所有子資料夾，檔案將解除與原資料夾的關聯並移至根目錄。",
+    "warningCascadeFiles": "警告：這將會永久刪除此資料夾內的所有子資料夾，以及其中包含的所有檔案；這些檔案將從儲存空間移除且無法復原。",
+    "confirmCascade": "要刪除「{{name}}」與所有子資料夾嗎？",
+    "confirmCascadeFiles": "要刪除「{{name}}」與所有子資料夾及檔案嗎？",
+    "modalCascade": "所有子資料夾都將被永久刪除（檔案會移至根目錄）。此操作無法復原。",
+    "modalCascadeFiles": "所有子資料夾及其中每個檔案都將從儲存空間永久刪除。此操作無法復原。",
+    "submit": "刪除資料夾",
+    "notifications": {
+      "failed": "刪除資料夾失敗",
+      "deleted": "已刪除資料夾",
+      "deletedMessage": "已刪除 {{name}}",
+      "noTarget": "未選擇資料夾",
+      "noTargetMessage": "請選擇要將內容移至的資料夾"
+    }
+  },
+  "edit": {
+    "title": "編輯資料夾名稱",
+    "label": "新資料夾名稱",
+    "placeholder": "輸入新資料夾名稱...",
+    "required": "必須填寫名稱",
+    "notifications": {
+      "failed": "更新資料夾名稱時發生錯誤",
+      "updated": "已更新資料夾名稱",
+      "updatedMessage": "資料夾名稱已成功更新為 {{name}}"
+    }
+  },
+  "move": {
+    "title": "移動「{{name}}」",
+    "description": "為此資料夾選擇目標資料夾。",
+    "root": "/（根目錄）",
+    "destination": {
+      "label": "目標位置",
+      "placeholder": "選擇資料夾"
+    },
+    "submit": "移動資料夾",
+    "notifications": {
+      "failed": "移動資料夾失敗",
+      "moved": "已移動資料夾",
+      "movedMessage": "已移動 {{name}}"
+    }
+  },
+  "viewFiles": {
+    "title": "{{name}} 中的檔案",
+    "found": "找到 {{amount}} 個檔案"
+  }
+}
