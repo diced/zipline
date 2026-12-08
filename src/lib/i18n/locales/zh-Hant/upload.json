@@ -1,0 +1,215 @@
+{
+  "actions": {
+    "goToFiles": "前往檔案列表",
+    "clearAll": "全部清除",
+    "upload_other": "上傳 {{count}} 個檔案 ({{size}})"
+  },
+  "file": {
+    "title": "上傳檔案",
+    "dropzone": {
+      "title": "將圖片拖曳至此處，或點擊選擇檔案",
+      "paste": "或按 <kbd>{{mod}}</kbd> + <kbd>V</kbd> 從剪貼簿貼上圖片",
+      "description": "您可以隨意附加多個檔案，它們將會顯示在下方供您在上傳前預覽確認。",
+      "limit": "單一檔案上限為 <b>{{size}}</b>"
+    },
+    "progress": {
+      "speed": "{{speed}}/s，剩餘 {{remaining}}",
+      "finalizing": "正在完成上傳..."
+    },
+    "hidden_other": "已隱藏另外 {{count}} 個檔案",
+    "showMore": "顯示更多",
+    "showAll": "顯示全部",
+    "showAllTooltip": "若檔案數量眾多，顯示全部可能會影響效能",
+    "notifications": {
+      "pasted": {
+        "message": "已從剪貼簿貼上圖片 {{name}}"
+      },
+      "mayFail": {
+        "title": "上傳可能會失敗",
+        "message": "由於您嘗試上傳的檔案總大小（不含分塊上傳的檔案）為 <b>{{size}}</b>，超過上限 <b>{{limit}}</b>，因此上傳可能會失敗"
+      }
+    }
+  },
+  "text": {
+    "title": "上傳文字",
+    "language": "語言／語法",
+    "removeFile": "移除檔案 {{number}}",
+    "emptyPreview": "無文字內容",
+    "tabs": {
+      "text": "文字",
+      "preview": "預覽"
+    },
+    "addFile": "新增文字檔案",
+    "fileHeading": "檔案 {{number}}"
+  },
+  "options": {
+    "button": "選項",
+    "title": "上傳選項",
+    "description": "這些選項將會套用至您上傳的所有檔案，並儲存在您的瀏覽器中。",
+    "saved": "已儲存",
+    "default": "預設 ({{value}})",
+    "never": "永不過期",
+    "clear": "清除",
+    "deletesAt": {
+      "label": "自動刪除時間",
+      "description": "檔案將於此時間過後自動刪除。",
+      "defaultExpiration": "預設到期時間為 <b>{{value}}</b>（您可以透過下方選項覆蓋此設定）。",
+      "setDefault": "要設定預設的到期時間，請前往 <anchor>設定</anchor>.",
+      "maxExpiration": "注意：允許的最長到期時間為 <b>{{value}}</b>。"
+    },
+    "expirations": {
+      "never": "永不過期",
+      "minutes5": "5 分鐘",
+      "minutes10": "10 分鐘",
+      "minutes15": "15 分鐘",
+      "minutes30": "30 分鐘",
+      "hour1": "1 小時",
+      "hours2": "2 小時",
+      "hours3": "3 小時",
+      "hours4": "4 小時",
+      "hours5": "5 小時",
+      "hours6": "6 小時",
+      "hours8": "8 小時",
+      "hours12": "12 小時",
+      "day1": "1 天",
+      "days3": "3 天",
+      "days5": "5 天",
+      "days7": "7 天",
+      "week1": "1 週",
+      "weeksOneAndHalf": "1.5 週",
+      "weeks2": "2 週",
+      "weeks3": "3 週",
+      "month1": "1 個月（30 天）",
+      "monthsOneAndHalf": "1.5 個月（約 45 天）",
+      "months2": "2 個月（60 天）",
+      "months3": "3 個月（90 天）",
+      "months4": "4 個月（120 天）",
+      "months6": "6 個月（半年）",
+      "year1": "1 年",
+      "custom": "需要更彈性的設定？可透過 API 指定確切的日期與時間。"
+    },
+    "format": {
+      "label": "命名格式",
+      "description": "上傳此檔案時使用的檔名格式，若填寫「檔案名稱」欄位將會覆蓋此設定。",
+      "random": "隨機字串",
+      "date": "日期",
+      "name": "使用原始檔名",
+      "gfycat": "Gfycat 風格名稱"
+    },
+    "compressionFormat": {
+      "label": "壓縮格式",
+      "description": "要使用的圖片壓縮格式，此設定 <b>僅在指定壓縮百分比時生效</b>。若保持為 \"default\"，則使用伺服器預設的壓縮格式。"
+    },
+    "compression": {
+      "label": "壓縮率",
+      "description": "套用於圖片的壓縮等級（僅限圖片），將會使用上方指定的格式進行壓縮。留空則不進行壓縮。"
+    },
+    "maxViews": {
+      "label": "最大檢視次數",
+      "description": "檔案在自動刪除前可被檢視的最大次數。留空則不限制檢視次數。"
+    },
+    "folder": {
+      "label": "新增至資料夾",
+      "description": "將此檔案新增至資料夾。選擇「/ (根目錄)」則不加入任何資料夾。此設定不會儲存在您的瀏覽器中，並會在完成上傳後清除。",
+      "placeholder": "新增至資料夾...",
+      "root": "/ (根目錄)"
+    },
+    "domain": {
+      "label": "覆蓋網域"
+    },
+    "filename": {
+      "label": "覆蓋檔案名稱",
+      "description": "使用此值覆蓋檔案名稱。留空則套用「命名格式」選項。若您一次上傳多個檔案，將會忽略此設定。此設定不會儲存在您的瀏覽器中，並會在完成上傳後清除。"
+    },
+    "password": {
+      "label": "密碼",
+      "description": "為這些檔案設定存取密碼。留空則不啟用密碼保護。此設定不會儲存在您的瀏覽器中，並會在完成上傳後清除。"
+    },
+    "discordPreview": {
+      "label": "Discord 連結預覽",
+      "description": "選擇這些上傳項目的連結在 Discord 中的顯示方式。自訂 Components V2 設定將會儲存在此瀏覽器中，供日後上傳使用。",
+      "default": "使用「檢視檔案」設定",
+      "components": "自訂 Components V2",
+      "none": "無嵌入預覽"
+    },
+    "other": "其他選項",
+    "originalName": {
+      "label": "保留原始檔名",
+      "description": "附加原始檔案名稱，使下載檔案時能使用原始檔名。儲存的檔名仍會套用「命名格式」選項。"
+    },
+    "extensionless": {
+      "label": "無副檔名網址",
+      "description": "從回傳的網址中移除副檔名（仍可透過加上副檔名存取該檔案）。此選項僅在伺服器已設定允許無副檔名網址時有效。"
+    }
+  },
+  "modal": {
+    "title_other": "已上傳 {{count}} 個檔案",
+    "open": "在新分頁開啟連結",
+    "copy": "複製連結至剪貼簿",
+    "pending_other": "{{count}} 個大型檔案將在 <anchor>背景完成處理。</anchor>",
+    "copyAllTooltip": "複製所有連結至剪貼簿（以換行分隔）",
+    "copyAll": "複製全部 {{total}} 個網址至剪貼簿",
+    "notifications": {
+      "copied": {
+        "title": "已將網址複製至剪貼簿"
+      },
+      "copiedAll": {
+        "title": "已將所有網址複製至剪貼簿",
+        "message": "已將所有網址以換行分隔並複製至剪貼簿。"
+      }
+    }
+  },
+  "errors": {
+    "parse": "無法解析伺服器回應：{{response}}",
+    "unknown": "發生未知的錯誤",
+    "network": "上傳檔案時發生網路錯誤"
+  },
+  "notifications": {
+    "preparing": {
+      "title_other": "正在準備檔案",
+      "message_other": "正在上傳 {{count}} 個檔案",
+      "messageBatches_other": "正在分 {{batches}} 批上傳 {{count}} 個檔案"
+    },
+    "uploading": {
+      "batch": "正在上傳第 {{current}}/{{total}} 批",
+      "title_other": "正在上傳檔案",
+      "message_other": "{{count}} 個檔案"
+    },
+    "complete": {
+      "title": "上傳完成",
+      "titlePartial": "一般檔案上傳完成",
+      "message_other": "已上傳 {{count}} 個檔案",
+      "startingPartials_other": "正在開始上傳 {{count}} 個大型檔案...",
+      "messagePartial": "{{uploaded}}。{{starting}}"
+    },
+    "error": {
+      "title": "上傳檔案時發生錯誤"
+    },
+    "partial": {
+      "title": "正在上傳大型檔案",
+      "titleCount": "正在上傳大型檔案 ({{current}}/{{total}})",
+      "chunk": "分塊 {{current}}/{{total}}",
+      "error": {
+        "title": "上傳檔案時發生錯誤",
+        "message": "{{name}}：{{error}}"
+      },
+      "complete": {
+        "title": "大型檔案上傳完成",
+        "message_other": "已將 {{count}} 個大型檔案轉交背景處理"
+      },
+      "offloaded": {
+        "title": "大型檔案已轉交背景處理",
+        "message": "{{name}} 已轉交背景處理 ({{current}}/{{total}})"
+      }
+    }
+  },
+  "global": {
+    "dropUpload": "放開檔案以立即上傳",
+    "dropReview": "放開檔案以在上傳前檢視",
+    "savedOptions": "將會套用您目前的上傳選項。",
+    "reviewMessage": "請在上傳前於上傳頁面檢視您的檔案。",
+    "textQueued": "文字已準備好上傳",
+    "textReviewMessage": "請在上傳前於上傳頁面檢視您的文字內容。",
+    "queued_other": "{{count}} 個檔案已準備好上傳"
+  }
+}

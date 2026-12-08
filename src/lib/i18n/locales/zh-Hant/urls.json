@@ -1,0 +1,150 @@
+{
+  "title": "短網址",
+  "create": {
+    "title": "縮短網址",
+    "url": {
+      "label": "網址",
+      "required": "必須填寫網址",
+      "invalid": "無效的網址"
+    },
+    "vanity": {
+      "label": "自訂短碼",
+      "description": "選填欄位，留空以產生隨機代碼"
+    },
+    "maxViews": {
+      "label": "最大瀏覽次數",
+      "description": "選填欄位，留空則不限制瀏覽次數。"
+    },
+    "domain": {
+      "label": "覆寫網域"
+    },
+    "enabled": {
+      "label": "已啟用",
+      "description": "允許或禁止存取此網址"
+    },
+    "password": {
+      "label": "密碼",
+      "description": "使用密碼保護你的連結"
+    },
+    "discordPreview": {
+      "label": "Discord 連結預覽",
+      "description": "選擇分享此短網址時 Discord 要顯示的預覽內容。",
+      "options": {
+        "destination": "使用目標網址預覽",
+        "components": "自訂 Components V2",
+        "none": "無預覽"
+      }
+    }
+  },
+  "shortened": {
+    "title": "已建立短網址",
+    "open": "在新分頁中開啟連結",
+    "copy": "將連結複製到剪貼簿"
+  },
+  "notifications": {
+    "shortenFailed": {
+      "title": "縮短網址失敗"
+    },
+    "copied": {
+      "title": "已將網址複製到剪貼簿"
+    },
+    "deleteFailed": {
+      "title": "刪除短網址失敗"
+    },
+    "deleted": {
+      "title": "已刪除短網址",
+      "message": "已刪除短網址 {{code}}"
+    },
+    "removePasswordFailed": {
+      "title": "移除密碼失敗..."
+    },
+    "passwordRemoved": {
+      "title": "已移除密碼！",
+      "message": "已從此網址移除密碼。"
+    },
+    "saveFailed": {
+      "title": "儲存變更失敗..."
+    },
+    "saved": {
+      "title": "已儲存變更！",
+      "message": "變更已成功儲存。"
+    }
+  },
+  "delete": {
+    "message": "你確定要刪除 {{code}} 嗎？此操作無法復原。",
+    "confirm": "刪除「{{code}}」"
+  },
+  "edit": {
+    "title": "正在編輯「{{name}}」",
+    "unknown": "未知",
+    "maxViews": {
+      "label": "最大瀏覽次數",
+      "placeholder": "無限制",
+      "description": "此短網址在自動刪除前可被點擊的最大次數；留空則不限制瀏覽次數。"
+    },
+    "vanity": {
+      "label": "自訂短碼",
+      "placeholder": "選填",
+      "description": "短網址的自訂別名；留空則使用隨機產生的代碼。"
+    },
+    "destination": {
+      "label": "目標網址"
+    },
+    "enabled": {
+      "label": "已啟用",
+      "description": "禁止或允許存取此網址。"
+    },
+    "discordPreview": {
+      "label": "Discord 連結預覽",
+      "description": "選擇「無預覽」時也會複製加上角括號的連結，讓 Discord 立即隱藏嵌入預覽。",
+      "options": {
+        "destination": "使用目標網址預覽",
+        "components": "自訂 Components V2",
+        "none": "無預覽"
+      }
+    },
+    "password": {
+      "label": "密碼",
+      "description": "為此短網址設定密碼；留空則停用密碼保護。",
+      "remove": "移除密碼"
+    },
+    "save": "儲存變更"
+  },
+  "card": {
+    "copyShortLink": "複製短網址連結",
+    "copyDestination": "複製目標網址",
+    "showQrCode": "顯示 QR Code",
+    "views": "瀏覽次數：",
+    "enabled": "已啟用：",
+    "created": "建立時間：",
+    "updated": "更新時間：",
+    "destination": "目標網址：",
+    "openDestination": "在新分頁中開啟「{{url}}」",
+    "code": "代碼："
+  },
+  "empty": {
+    "title": "找不到任何短網址",
+    "description": "建立短網址後即可在此查看"
+  },
+  "table": {
+    "columns": {
+      "code": "代碼",
+      "vanity": "自訂短碼",
+      "destination": "目標網址",
+      "views": "瀏覽次數",
+      "maxViews": "最大瀏覽次數",
+      "created": "建立時間",
+      "enabled": "已啟用",
+      "actions": "操作"
+    },
+    "search": {
+      "code": "依代碼搜尋",
+      "vanity": "依自訂短碼搜尋",
+      "destination": "依目標網址搜尋"
+    },
+    "copy": "複製網址",
+    "showQrCode": "顯示 QR Code",
+    "edit": "編輯短網址",
+    "delete": "刪除短網址"
+  }
+}

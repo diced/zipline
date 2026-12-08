@@ -1,0 +1,124 @@
+{
+  "nav": {
+    "home": "首頁",
+    "metrics": "指標統計",
+    "files": "檔案",
+    "folders": "資料夾",
+    "upload": "上傳",
+    "uploadFile": "檔案",
+    "uploadText": "文字",
+    "urls": "短網址",
+    "administrator": "系統管理員",
+    "adminDashboard": "儀表板",
+    "serverSettings": "設定",
+    "serverActions": "操作",
+    "users": "使用者",
+    "invites": "邀請"
+  },
+  "header": {
+    "logoAlt": "Zipline 標誌",
+    "avatarAlt": "使用者頭像"
+  },
+  "userMenu": {
+    "administratorLabel": "{{username}}（系統管理員）",
+    "copyToken": "複製權杖",
+    "refreshToken": "重新整理權杖",
+    "settings": "設定",
+    "serverSettings": "伺服器設定",
+    "logout": "登出",
+    "loggingOut": "正在登出..."
+  },
+  "token": {
+    "cancel": "否，關閉此視窗",
+    "copy": {
+      "title": "要複製權杖嗎？",
+      "message": "你確定要複製權杖嗎？你的權杖可存取與操作 Zipline 的所有功能，切勿與任何人分享此權杖。"
+    },
+    "copied": {
+      "title": "已複製",
+      "message": "你的權杖已複製到剪貼簿。"
+    },
+    "refresh": {
+      "title": "要重新產生權杖嗎？",
+      "message": "你確定要重新產生權杖嗎？一旦重新產生／重設權杖，你就必須更新所有使用此權杖的指令碼或應用程式。"
+    },
+    "refreshed": {
+      "title": "已重新產生",
+      "message": "你的權杖已重新產生。"
+    }
+  },
+  "version": {
+    "modalTitle": "Zipline 版本",
+    "tooltip": "點擊查看詳細版本資訊",
+    "latest": "目前正在執行最新版本的 Zipline。",
+    "unstable": "您正在執行 Zipline 的 <b>不穩定</b> 版本。上游版本尚未經過完整測試，可能含有錯誤。",
+    "outdated": "您正在執行 Zipline 的 <b>過時</b> 版本。建議更新至 <anchor>最新版本</anchor>。",
+    "current": "目前版本",
+    "fields": {
+      "version": "版本",
+      "commit": "Commit",
+      "upstream": "上游版本？",
+      "availableToUpdate": "可更新版本"
+    },
+    "latestCommit": "最新可用 Commit",
+    "latestCommitNote": "此資訊僅在執行上游版本時顯示。",
+    "available": "{{tag}} 已推出",
+    "changelogs": "更新日誌",
+    "update": "更新"
+  },
+  "qrCode": {
+    "title": "QR Code",
+    "alt": "QR Code",
+    "failed": "產生 QR Code 失敗。",
+    "format": "格式",
+    "copyUnsupported": "部分瀏覽器不支援直接複製此格式，你可以透過點擊右鍵或長按圖片來一般複製。",
+    "copyImage": "複製圖片",
+    "copied": "已將 QR Code 圖片複製到剪貼簿",
+    "copyFailed": "複製 QR Code 圖片失敗"
+  },
+  "domainSelect": {
+    "default": "預設網域",
+    "description": "以此值覆寫網域，這會變更上傳時傳回的網域；留空則使用預設網域。"
+  },
+  "copyLink": {
+    "title": "已複製連結"
+  },
+  "errors": {
+    "generic": {
+      "title": "發生錯誤",
+      "message": "發生了一些問題，請稍後再試；若問題持續發生，請回報此異常。"
+    },
+    "dashboard": {
+      "title": "儀表板用戶端錯誤",
+      "message": "載入儀表板時發生錯誤，請稍後再試；若問題持續發生，請回報此異常。"
+    },
+    "reload": {
+      "title": "有可用的更新",
+      "message": "應用程式已有新版本可用，請重新載入頁面以進行更新。",
+      "button": "重新載入頁面",
+      "why": "為什麼會看到此訊息？",
+      "errorTitle": "擷取動態匯入的模組失敗",
+      "errorMessage": "當你在開啟頁面期間系統部署了新版本應用程式時，可能會發生此錯誤。請重新載入頁面以更新至最新版本。"
+    }
+  },
+  "notFound": {
+    "message": "找不到頁面",
+    "goHome": "返回首頁"
+  },
+  "titles": {
+    "settings": "設定",
+    "folders": "資料夾",
+    "files": "檔案",
+    "metrics": "指標統計",
+    "urls": "短網址",
+    "serverSettings": "伺服器設定",
+    "administrator": "系統管理員",
+    "serverActions": "伺服器操作",
+    "invites": "邀請",
+    "uploadFile": "上傳檔案",
+    "uploadText": "上傳文字",
+    "users": "使用者",
+    "userFiles": "{{username}} 的檔案",
+    "unknownUserFiles": "使用者的檔案"
+  }
+}

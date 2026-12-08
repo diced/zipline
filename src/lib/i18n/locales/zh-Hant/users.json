@@ -1,0 +1,124 @@
+{
+  "title": "使用者",
+  "form": {
+    "username": {
+      "label": "使用者名稱",
+      "placeholder": "輸入使用者名稱...",
+      "required": "必須填寫使用者名稱"
+    },
+    "password": {
+      "label": "密碼",
+      "placeholder": "輸入密碼...",
+      "required": "必須填寫密碼"
+    },
+    "avatar": {
+      "label": "頭像",
+      "placeholder": "選擇頭像...",
+      "clear": "清除頭像",
+      "invalidType": "無效的檔案類型",
+      "readFailed": "讀取頭像檔案失敗"
+    },
+    "role": {
+      "label": "角色"
+    }
+  },
+  "roles": {
+    "user": "一般使用者",
+    "administrator": "系統管理員",
+    "admin": "管理員",
+    "superAdmin": "超級管理員"
+  },
+  "create": {
+    "title": "建立新使用者"
+  },
+  "edit": {
+    "title": "編輯 {{username}}",
+    "description": "任何留空的欄位都將被略過，且不會進行更新。",
+    "submit": "更新使用者",
+    "quota": {
+      "title": "配額",
+      "invalidValue": "無效的值",
+      "invalidByteFormat": "無效的位元組格式",
+      "fileType": {
+        "label": "檔案配額類型",
+        "description": "設定檔案配額時要依據總位元組數或檔案總數計算。",
+        "byBytes": "依位元組數",
+        "byFiles": "依檔案數量",
+        "none": "不限制檔案配額"
+      },
+      "maxFiles": {
+        "label": "最大檔案數量",
+        "description": "此使用者可上傳的最大檔案數量。",
+        "placeholder": "輸入數字..."
+      },
+      "maxBytes": {
+        "label": "最大位元組數",
+        "description": "此使用者可上傳的最大位元組容量。",
+        "placeholder": "請輸入人類可讀的位元組格式…"
+      },
+      "maxUrls": {
+        "label": "最大短網址數量",
+        "description": "此使用者可建立的最大短網址數量；設為 0 表示不限制。",
+        "placeholder": "輸入數字..."
+      }
+    }
+  },
+  "delete": {
+    "title": "要刪除 {{username}} 嗎？",
+    "message": "你確定要刪除 {{username}} 嗎？此操作無法復原。",
+    "data": {
+      "title": "要刪除 {{username}} 的資料嗎？",
+      "message": "你要一併刪除 {{username}} 的檔案與短網址嗎？此操作無法復原。",
+      "cancel": "否，保留所有資料並僅刪除使用者",
+      "confirm": "是，刪除所有資料"
+    }
+  },
+  "notifications": {
+    "createFailed": "建立使用者失敗",
+    "created": {
+      "title": "已建立使用者",
+      "message": "已建立使用者 {{username}}"
+    },
+    "editFailed": "編輯使用者失敗",
+    "edited": {
+      "title": "已編輯使用者",
+      "message": "已編輯使用者 {{username}}"
+    },
+    "deleteFailed": "刪除使用者失敗",
+    "deleted": {
+      "title": "已刪除使用者",
+      "message": "已刪除使用者 {{username}}"
+    }
+  },
+  "card": {
+    "id": "Id:",
+    "role": "角色：",
+    "created": "建立時間：",
+    "updated": "更新時間："
+  },
+  "table": {
+    "columns": {
+      "avatar": "頭像",
+      "username": "使用者名稱",
+      "role": "角色",
+      "created": "建立時間",
+      "updated": "最後更新時間",
+      "actions": "操作"
+    },
+    "viewFiles": "檢視使用者的檔案",
+    "edit": "編輯使用者",
+    "delete": "刪除使用者"
+  },
+  "grid": {
+    "empty": {
+      "title": "找不到任何使用者",
+      "description": "建立使用者後即可在此查看"
+    }
+  },
+  "viewFiles": {
+    "title": "{{username}} 的檔案",
+    "back": "返回使用者列表",
+    "tableOptions": "表格選項",
+    "searchById": "依 ID 搜尋"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "actions": {
+    "cancel": "取消",
+    "save": "儲存",
+    "delete": "刪除",
+    "close": "關閉",
+    "ok": "確定",
+    "yes": "是",
+    "no": "否",
+    "edit": "編輯",
+    "create": "建立",
+    "copy": "複製",
+    "remove": "移除",
+    "download": "下載",
+    "upload": "上傳",
+    "refresh": "重新整理",
+    "open": "開啟",
+    "continue": "繼續"
+  },
+  "status": {
+    "loading": "載入中...",
+    "error": "錯誤",
+    "enabled": "已啟用"
+  },
+  "warning": {
+    "title": "確定要執行此操作嗎？"
+  },
+  "language": {
+    "label": "語言"
+  },
+  "table": {
+    "noRecords": "無資料"
+  }
+}
