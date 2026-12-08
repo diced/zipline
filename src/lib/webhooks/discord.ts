@@ -14,6 +14,7 @@ export type WebhooksExecuteBody = {
   content?: string | null;
   username?: string | null;
   avatar_url?: string | null;
+  allowed_mentions?: { parse: string[] };
   embeds?:
     | {
         title?: string | null;
@@ -72,10 +73,10 @@ export function parseContent(
         }
       : null,
     avatarUrl:
-      (config.discord?.avatarUrl ?? content.avatarUrl) ||
+      (content.avatarUrl ?? config.discord?.avatarUrl) ||
       'https://raw.githubusercontent.com/diced/zipline/9b60147e112ec5b70170500b85c75ea621f41d03/public/zipline.png',
-    username: (config.discord?.username ?? content.username) || 'Zipline',
-    webhookUrl: config.discord?.webhookUrl ?? content.webhookUrl,
+    username: (content.username ?? config.discord?.username) || 'Zipline',
+    webhookUrl: content.webhookUrl ?? config.discord?.webhookUrl ?? null,
     raw: value.link.raw || '{unknown_property}',
   };
 }
@@ -107,6 +108,7 @@ export function buildResponse(
     username: content.username,
     avatar_url: content.avatarUrl,
     content: content.content,
+    ...(fileRequest ? { allowed_mentions: { parse: [] } } : {}),
     embeds: content.embed
       ? [
           {
@@ -139,24 +141,31 @@ export async function onUpload(
   }: { user: User; file: File; link: ParseValue['link']; fileRequest?: ParseValue['fileRequest'] },
 ) {
   const fileRequestConfig = config.discord?.onFileRequest;
+  const uploadConfig = config.discord?.onUpload;
   const hasFileRequestConfig =
     Boolean(fileRequest) &&
-    Boolean(fileRequestConfig?.webhookUrl || fileRequestConfig?.content || fileRequestConfig?.embed);
+    Boolean(
+      fileRequestConfig?.webhookUrl ||
+      fileRequestConfig?.username ||
+      fileRequestConfig?.avatarUrl ||
+      fileRequestConfig?.content ||
+      fileRequestConfig?.embed,
+    );
   const hasFileRequestBody = Boolean(fileRequestConfig?.content || fileRequestConfig?.embed);
   const targetConfig =
     hasFileRequestConfig && fileRequestConfig
       ? {
-          ...fileRequestConfig,
-          content: hasFileRequestBody
-            ? fileRequestConfig.content
-            : (config.discord?.onUpload?.content ?? null),
-          embed: hasFileRequestBody ? fileRequestConfig.embed : (config.discord?.onUpload?.embed ?? null),
+          webhookUrl: fileRequestConfig.webhookUrl ?? uploadConfig?.webhookUrl ?? null,
+          username: fileRequestConfig.username ?? uploadConfig?.username ?? null,
+          avatarUrl: fileRequestConfig.avatarUrl ?? uploadConfig?.avatarUrl ?? null,
+          content: hasFileRequestBody ? fileRequestConfig.content : (uploadConfig?.content ?? null),
+          embed: hasFileRequestBody ? fileRequestConfig.embed : (uploadConfig?.embed ?? null),
         }
-      : config.discord?.onUpload;
+      : uploadConfig;
   if (!targetConfig || (!targetConfig.content && !targetConfig.embed))
     return logger.debug('no onUpload config, no webhook executed');
 
-  const webhookUrl = targetConfig.webhookUrl || config.discord?.webhookUrl;
+  const webhookUrl = targetConfig.webhookUrl ?? config.discord?.webhookUrl;
   if (!webhookUrl) return logger.debug('no webhookUrl config, no webhook executed');
 
   const metrics = await parserMetrics(user.id);
@@ -168,13 +177,13 @@ export async function onUpload(
     fileRequest,
     ...metrics,
   });
-  if (!content) return logger.debug('no content somehow, no webhook executed');
+  if (!content || !content.webhookUrl) return logger.debug('no content somehow, no webhook executed');
 
   const response = buildResponse(content, file, undefined, fileRequest);
   if (!response) return logger.debug('no response somehow, no webhook executed');
   logger.c('onUpload').debug('sending webhook', { response: JSON.stringify(response) });
 
-  const res = await fetch(webhookUrl, {
+  const res = await fetch(content.webhookUrl, {
     method: 'POST',
     body: JSON.stringify(response),
     headers: {

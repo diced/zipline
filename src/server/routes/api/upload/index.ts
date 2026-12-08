@@ -17,7 +17,7 @@ import { db } from '@/lib/db';
 import { lockFiles, removeFiles, type FileInsert } from '@/lib/db/models/file';
 import { getFolderMetadata } from '@/lib/db/models/folder';
 import { getFileRequestUploadContext, validateFileRequestUpload } from '@/lib/db/models/fileRequest';
-import { getUser } from '@/lib/db/models/user';
+import { getUser, type User } from '@/lib/db/models/user';
 import { files, filesToTags, tags, users } from '@/lib/db/schema';
 import { sanitizeFilename } from '@/lib/fs';
 import { removeGps } from '@/lib/gps';
@@ -152,9 +152,15 @@ export default typedPlugin(
         const totalFileSize = multipartFiles.reduce((acc, x) => acc + x.file.bytesRead, 0);
 
         // use quota of user if anonymous
-        let quotaUser = req.user ? req.user : null;
-        if (fileRequest) quotaUser = await getUser(fileRequest.userId);
-        if (!quotaUser && folder?.userId) quotaUser = await getUser(folder.userId);
+        let quotaUser: Pick<User, 'id' | 'quota'> | null = req.user ? req.user : null;
+        if (fileRequest) {
+          const quota = await db.query.userQuotas.findFirst({ where: { userId: fileRequest.userId } });
+          quotaUser = { id: fileRequest.userId, quota: quota ?? null };
+        }
+        if (!quotaUser && folder?.userId) {
+          const quota = await db.query.userQuotas.findFirst({ where: { userId: folder.userId } });
+          quotaUser = { id: folder.userId, quota: quota ?? null };
+        }
 
         const quotaCheck = await checkQuota(quotaUser, totalFileSize, multipartFiles.length);
         if (quotaCheck !== true)
@@ -370,6 +376,18 @@ export default typedPlugin(
         });
 
         const storedFiles = new Set<string>();
+        const hasWebhooks = Boolean(
+          config.discord?.onUpload ||
+          config.discord?.onFileRequest ||
+          config.httpWebhook.onUpload ||
+          config.httpWebhook.onFileRequest,
+        );
+        const webhookUser =
+          fileRequest && hasWebhooks
+            ? req.user?.id === fileRequest.userId
+              ? req.user
+              : await getUser(fileRequest.userId)
+            : null;
 
         response.files = await mapConcurrent(uploads, 4, async (upload, uploadIndex) => {
           const { compressed, extension, file, removedGps } = upload;
@@ -416,16 +434,14 @@ export default typedPlugin(
           );
 
           onUpload(config, {
-            user:
-              fileRequest && quotaUser
-                ? quotaUser
-                : (req.user ?? {
-                    id: 'anonymous',
-                    username: 'anonymous',
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
-                    role: 'USER',
-                  }),
+            user: webhookUser ??
+              req.user ?? {
+                id: 'anonymous',
+                username: 'anonymous',
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                role: 'USER',
+              },
             file: { ...fileUpload, thumbnail: null, tags: [] },
             link: {
               raw: `${domain}${formatRootUrl('/raw', fileUpload.name)}`,
@@ -436,7 +452,7 @@ export default typedPlugin(
                   fileRequest: {
                     id: fileRequest.id,
                     name: fileRequest.name,
-                    route: fileRequest.route,
+                    route: config.fileRequests.route,
                     vanity: fileRequest.vanity,
                   },
                 }

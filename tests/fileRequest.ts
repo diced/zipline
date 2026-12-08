@@ -1,20 +1,38 @@
 import { fileRequestAccepts, fileRequestIsOpen, normalizeAllowedTypes } from '@/lib/db/models/fileRequest';
-import {
-  isValidFileRequestRoute,
-  isValidFileRequestVanity,
-  normalizeFileRequestRoute,
-} from '@/lib/fileRequestTypes';
+import { isValidFileRequestVanity } from '@/lib/fileRequestTypes';
+import { parseContent } from '@/lib/webhooks/discord';
+import type { Config } from '@/lib/config/validate';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('file request route prefix normalizes and validates single URL-safe segments', () => {
-  assert.equal(normalizeFileRequestRoute(''), '/request');
-  assert.equal(normalizeFileRequestRoute('drop'), '/drop');
-  assert.equal(normalizeFileRequestRoute('/client-upload/'), '/client-upload');
-  assert.equal(isValidFileRequestRoute(''), true);
-  assert.equal(isValidFileRequestRoute('/drop'), true);
-  assert.equal(isValidFileRequestRoute('/drop/nested'), false);
-  assert.equal(isValidFileRequestRoute('/bad path'), false);
+test('discord parseContent prefers per-event webhook overrides over global config', () => {
+  const config = {
+    discord: {
+      webhookUrl: 'https://discord.com/api/webhooks/global/token',
+      username: 'GlobalBot',
+      avatarUrl: 'https://example.com/global.png',
+    },
+  } as Config;
+
+  const parsed = parseContent(
+    config,
+    {
+      webhookUrl: 'https://discord.com/api/webhooks/override/token',
+      username: 'RequestBot',
+      avatarUrl: 'https://example.com/override.png',
+      content: 'Received {fileRequest.name}',
+      embed: null,
+    },
+    {
+      link: { raw: 'https://example.com/raw/a.png', returned: 'https://example.com/u/a.png' },
+      fileRequest: { id: 'req1', name: 'Client Assets', route: '/request', vanity: 'client' },
+    },
+  );
+
+  assert.equal(parsed?.webhookUrl, 'https://discord.com/api/webhooks/override/token');
+  assert.equal(parsed?.username, 'RequestBot');
+  assert.equal(parsed?.avatarUrl, 'https://example.com/override.png');
+  assert.equal(parsed?.content, 'Received Client Assets');
 });
 
 test('file request vanity validation accepts URL-safe slugs and rejects slashes or spaces', () => {

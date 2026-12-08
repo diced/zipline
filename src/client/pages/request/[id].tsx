@@ -27,7 +27,6 @@ import {
   Title,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { notifications } from '@mantine/notifications';
 import {
   IconClock,
   IconFileArrowRight,
@@ -49,17 +48,22 @@ type PublicRequest = Extract<Response['/api/file-request/[id]'], { open: boolean
 const FILES_PER_PAGE = 9;
 
 export async function loader({ params }: { params: Params<string> }) {
-  const route = params.route ? `/${params.route}` : '/request';
   const [requestResponse, configResponse] = await Promise.all([
-    fetch(`/api/file-request/${params.id}?route=${encodeURIComponent(route)}`),
+    fetch(`/api/file-request/${params.id}?page=1&perpage=${FILES_PER_PAGE}`),
     fetch('/api/server/public'),
   ]);
-  if (!requestResponse.ok) throw data('File request not found', { status: 404 });
   if (!configResponse.ok) throw data('Could not load server settings', { status: 500 });
+
+  const config = (await configResponse.json()) as Response['/api/server/public'];
+  const expectedRoute = (config.fileRequests?.route ?? '/request').toLowerCase();
+  const actualRoute = params.route ? `/${params.route.toLowerCase()}` : '/request';
+  if (actualRoute !== expectedRoute) throw data('File request not found', { status: 404 });
+
+  if (!requestResponse.ok) throw data('File request not found', { status: 404 });
 
   return {
     request: (await requestResponse.json()) as PublicRequest,
-    config: (await configResponse.json()) as Response['/api/server/public'],
+    config,
   };
 }
 
@@ -68,20 +72,20 @@ export function Component() {
   const { request: initialRequest, config } = useLoaderData<typeof loader>();
   const [refreshedState, setRefreshedState] = useState<{ id: string; request: PublicRequest } | null>(null);
   const [tokenState, setTokenState] = useState<{ id: string; token: string } | null>(null);
-  const [filesPage, setFilesPage] = useState(1);
+  const [filesPageState, setFilesPageState] = useState<{ id: string; page: number }>({
+    id: initialRequest.id,
+    page: 1,
+  });
   const [uploaderName, setUploaderName] = useState('');
   const [uploaderNote, setUploaderNote] = useState('');
-  const [downloadingZip, setDownloadingZip] = useState(false);
 
   const request = refreshedState?.id === initialRequest.id ? refreshedState.request : initialRequest;
   const token = tokenState?.id === initialRequest.id ? tokenState.token : undefined;
+  const filesPage = filesPageState.id === initialRequest.id ? filesPageState.page : 1;
   const receivedList = useMemo(() => request.files ?? [], [request.files]);
-  const totalFilesPages = Math.max(1, Math.ceil(receivedList.length / FILES_PER_PAGE));
+  const totalFilesPages = Math.max(1, request.filesPages ?? 1);
+  const totalFilesCount = request.filesTotal ?? receivedList.length;
   const currentFilesPage = Math.min(filesPage, totalFilesPages);
-  const pagedReceivedFiles = useMemo(
-    () => receivedList.slice((currentFilesPage - 1) * FILES_PER_PAGE, currentFilesPage * FILES_PER_PAGE),
-    [receivedList, currentFilesPage],
-  );
 
   const [currentFileId, setCurrentFileId, setNavFiles] = useFileNavStore(
     useShallow((state) => [state.current, state.setCurrent, state.setFiles]),
@@ -110,23 +114,32 @@ export function Component() {
   const remainingBytes = storageLimit ? Math.max(0, storageLimit - request.receivedBytes) : null;
 
   const refreshRequest = useCallback(
-    async (accessToken?: string) => {
+    async (page = filesPage, accessToken?: string) => {
       const activeToken = accessToken ?? token;
       const { data: refreshed } = await fetchApi<PublicRequest>(
-        `/api/file-request/${request.id}?route=${encodeURIComponent(request.route)}`,
+        `/api/file-request/${request.id}?page=${page}&perpage=${FILES_PER_PAGE}`,
         'GET',
         undefined,
         activeToken ? { 'x-zipline-file-request-token': activeToken } : undefined,
       );
       if (refreshed) setRefreshedState({ id: request.id, request: refreshed });
     },
-    [request.id, request.route, token],
+    [filesPage, request.id, token],
+  );
+
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      setFilesPageState({ id: request.id, page: nextPage });
+      void refreshRequest(nextPage);
+    },
+    [refreshRequest, request.id],
   );
 
   const handleUploadComplete = useCallback(() => {
     setUploaderNote('');
-    void refreshRequest();
-  }, [refreshRequest]);
+    setFilesPageState({ id: request.id, page: 1 });
+    void refreshRequest(1);
+  }, [refreshRequest, request.id]);
 
   const uploadRequest = useMemo(
     () => ({
@@ -160,7 +173,7 @@ export function Component() {
 
   const unlock = passwordForm.onSubmit(async ({ password }) => {
     const { data: result, error } = await fetchApi<{ token: string }>(
-      `/api/file-request/${request.id}?route=${encodeURIComponent(request.route)}`,
+      `/api/file-request/${request.id}`,
       'POST',
       { password },
     );
@@ -170,43 +183,13 @@ export function Component() {
     }
     setTokenState({ id: request.id, token: result.token });
     passwordForm.reset();
-    if (request.showReceivedFiles) void refreshRequest(result.token);
+    if (request.showReceivedFiles) {
+      setFilesPageState({ id: request.id, page: 1 });
+      void refreshRequest(1, result.token);
+    }
   });
 
-  const handleDownloadZip = useCallback(async () => {
-    const exportUrl = `/api/file-request/${request.id}/export?route=${encodeURIComponent(request.route)}`;
-    if (!token) {
-      window.open(exportUrl, '_blank');
-      return;
-    }
-
-    setDownloadingZip(true);
-    try {
-      const res = await fetch(exportUrl, {
-        headers: { 'x-zipline-file-request-token': token },
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? t('public.downloadZipFailed'));
-      }
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = `${request.name}.zip`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(blobUrl);
-    } catch (error) {
-      notifications.show({
-        message: error instanceof Error ? error.message : t('public.downloadZipFailed'),
-        color: 'red',
-      });
-    } finally {
-      setDownloadingZip(false);
-    }
-  }, [request.id, request.name, request.route, t, token]);
+  const exportUrl = `/api/file-request/${request.id}/export`;
 
   const unlocked = !request.passwordProtected || !!token;
   const needsUnlock = !unlocked && (request.open || request.showReceivedFiles);
@@ -369,16 +352,18 @@ export function Component() {
                 <Group gap='xs'>
                   <Text fw={700}>{t('public.receivedFilesTitle')}</Text>
                   <Badge variant='light' color='gray'>
-                    {receivedList.length}
+                    {totalFilesCount}
                   </Badge>
                 </Group>
-                {receivedList.length > 0 && (
+                {totalFilesCount > 0 && (
                   <Button
+                    component='a'
+                    href={exportUrl}
+                    target='_blank'
+                    rel='noopener noreferrer'
                     variant='outline'
                     size='compact-sm'
-                    loading={downloadingZip}
                     leftSection={<IconFileZip size='1rem' />}
-                    onClick={() => void handleDownloadZip()}
                   >
                     {t('downloadZip')}
                   </Button>
@@ -387,7 +372,7 @@ export function Component() {
               {receivedList.length ? (
                 <>
                   <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing='md'>
-                    {pagedReceivedFiles.map((file) => (
+                    {receivedList.map((file) => (
                       <Suspense fallback={<Skeleton height={240} animate />} key={file.id}>
                         <DashboardFile file={file} reduce onOpen={(id) => setCurrentFileId(id)} />
                       </Suspense>
@@ -397,7 +382,7 @@ export function Component() {
                     <Center mt='md'>
                       <Pagination
                         value={currentFilesPage}
-                        onChange={setFilesPage}
+                        onChange={handlePageChange}
                         total={totalFilesPages}
                         size='sm'
                       />

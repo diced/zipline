@@ -1,3 +1,4 @@
+import { useConfig } from '@/components/ConfigProvider';
 import RelativeDate from '@/components/RelativeDate';
 import { bytes } from '@/lib/bytes';
 import { ActionIcon, Anchor, Badge, Box, Group, Menu, Text, Tooltip } from '@mantine/core';
@@ -36,6 +37,7 @@ export default function FileRequestTableView({
   onShowQr: (request: FileRequest) => void;
 }) {
   const { t } = useTranslation(['fileRequests', 'common']);
+  const route = useConfig().fileRequests.route;
   const clipboard = useClipboard();
 
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<FileRequest>>({
@@ -49,7 +51,7 @@ export default function FileRequestTableView({
 
     const getSortValue = (request: FileRequest) => {
       if (key === 'enabled') return getFileRequestStatus(request, now);
-      if (key === 'vanity') return getFileRequestPath(request);
+      if (key === 'vanity') return getFileRequestPath(request, route);
       return request[key] ?? '';
     };
 
@@ -60,7 +62,7 @@ export default function FileRequestTableView({
       if (av === bv) return 0;
       return direction === 'asc' ? (av > bv ? 1 : -1) : av < bv ? 1 : -1;
     });
-  }, [requests, sortStatus, now]);
+  }, [requests, sortStatus, now, route]);
 
   return (
     <Box my='sm'>
@@ -99,7 +101,7 @@ export default function FileRequestTableView({
             title: t('table.columns.link'),
             sortable: true,
             render: (request) => {
-              const path = getFileRequestPath(request);
+              const path = getFileRequestPath(request, route);
               return (
                 <Anchor
                   href={path}
@@ -132,7 +134,10 @@ export default function FileRequestTableView({
             title: t('receivedSize'),
             sortable: true,
             render: (request) => {
-              const limit = request.maxBytes ?? request.closeAtBytes;
+              const limit =
+                request.maxBytes && request.closeAtBytes
+                  ? Math.min(request.maxBytes, request.closeAtBytes)
+                  : (request.maxBytes ?? request.closeAtBytes);
               return limit !== null
                 ? `${bytes(request.receivedBytes)} / ${bytes(limit)}`
                 : bytes(request.receivedBytes);
@@ -155,13 +160,13 @@ export default function FileRequestTableView({
             title: '',
             textAlign: 'right',
             render: (request) => {
-              const path = getFileRequestPath(request);
+              const path = getFileRequestPath(request, route);
               const canViewFiles = request.receivedFiles > 0;
 
               return (
                 <Group gap='xs' justify='right' wrap='nowrap' onClick={(e) => e.stopPropagation()}>
                   <Tooltip label={t('copy')}>
-                    <ActionIcon onClick={() => copyFileRequestUrl(request, clipboard)}>
+                    <ActionIcon onClick={() => copyFileRequestUrl(request, route, clipboard)}>
                       <IconCopy size='1rem' />
                     </ActionIcon>
                   </Tooltip>
@@ -194,7 +199,7 @@ export default function FileRequestTableView({
                         <Menu.Item
                           leftSection={<IconFileZip size='1rem' />}
                           component='a'
-                          href={`/api/user/file-requests/${request.id}/export`}
+                          href={`/api/file-request/${request.id}/export`}
                           target='_blank'
                         >
                           {t('downloadZip')}

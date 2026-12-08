@@ -16,13 +16,7 @@ import {
   userQuotas,
   users,
 } from '@/lib/db/schema';
-import {
-  DEFAULT_FILE_REQUEST_ROUTE,
-  isValidFileRequestRoute,
-  isValidFileRequestVanity,
-  normalizeAllowedTypes,
-  normalizeFileRequestRoute,
-} from '@/lib/fileRequestTypes';
+import { isValidFileRequestVanity, normalizeAllowedTypes } from '@/lib/fileRequestTypes';
 import { sanitizeFilename } from '@/lib/fs';
 import { export4Schema } from '@/lib/import/version4/validateExport';
 import { log } from '@/lib/logger';
@@ -385,17 +379,11 @@ export default typedPlugin(
             if (existingVanity) vanity = null;
           }
 
-          const route =
-            request.route && isValidFileRequestRoute(request.route)
-              ? normalizeFileRequestRoute(request.route)
-              : DEFAULT_FILE_REQUEST_ROUTE;
-
           const [created] = await db
             .insert(fileRequests)
             .values({
               userId,
               name: request.name,
-              route,
               vanity,
               description: request.description ?? null,
               enabled: request.enabled,

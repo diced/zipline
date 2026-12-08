@@ -1,5 +1,5 @@
 import { ApiError, RedirectError } from '@/lib/api/errors';
-import { findFileRequestBySlug } from '@/lib/db/models/fileRequest';
+import { config } from '@/lib/config';
 import { getUserSummary } from '@/lib/db/models/user';
 import {
   createFileRequestPreviewHtml,
@@ -20,7 +20,6 @@ export async function serveFileRequestDiscordPreview(
     userId: string;
     name: string;
     description: string | null;
-    route: string;
     vanity: string | null;
     discordPreviewMode: DiscordFileRequestPreviewMode;
     discordComponentEmbed: DiscordComponentEmbed | null;
@@ -46,7 +45,7 @@ export async function serveFileRequestDiscordPreview(
       fileRequest: {
         id: fileRequest.id,
         name: fileRequest.name,
-        route: fileRequest.route,
+        route: config.fileRequests.route,
         vanity: fileRequest.vanity,
       },
     });
@@ -76,20 +75,6 @@ export function registerHandlers(server: FastifyInstance, mode: string) {
         statusCode: 404,
       });
     } else {
-      if (req.method === 'GET') {
-        const pathname = req.url.split('?')[0];
-        const match = /^\/([a-zA-Z0-9_-]+)\/([a-zA-Z0-9_-]+)$/.exec(pathname);
-        if (match) {
-          const [, prefix, slug] = match;
-          const fileRequest = await findFileRequestBySlug(slug, `/${prefix}`);
-          if (fileRequest) {
-            if (await serveFileRequestDiscordPreview(req, res, fileRequest)) return;
-            res.status(200);
-            return res.serveIndex();
-          }
-        }
-      }
-
       res.status(404);
       return res.serveIndex();
     }

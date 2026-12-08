@@ -1,3 +1,4 @@
+import { useConfig } from '@/components/ConfigProvider';
 import RelativeDate from '@/components/RelativeDate';
 import { bytes } from '@/lib/bytes';
 import { ActionIcon, Anchor, Badge, Card, Group, Menu, Stack, Text } from '@mantine/core';
@@ -32,10 +33,11 @@ export default function FileRequestCard({
   onShowQr: (request: FileRequest) => void;
 }) {
   const { t } = useTranslation(['fileRequests', 'common']);
+  const route = useConfig().fileRequests.route;
   const clipboard = useClipboard();
 
   const status = getFileRequestStatus(request, now);
-  const path = getFileRequestPath(request);
+  const path = getFileRequestPath(request, route);
   const canViewFiles = request.receivedFiles > 0;
 
   return (
@@ -95,7 +97,7 @@ export default function FileRequestCard({
                 <Menu.Item
                   leftSection={<IconFileZip size='1rem' />}
                   component='a'
-                  href={`/api/user/file-requests/${request.id}/export`}
+                  href={`/api/file-request/${request.id}/export`}
                   target='_blank'
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -106,7 +108,7 @@ export default function FileRequestCard({
                 leftSection={<IconCopy size='1rem' />}
                 onClick={(e) => {
                   e.stopPropagation();
-                  copyFileRequestUrl(request, clipboard);
+                  copyFileRequestUrl(request, route, clipboard);
                 }}
               >
                 {t('copy')}
@@ -179,9 +181,13 @@ export default function FileRequestCard({
           </Text>
           <Text size='xs' c='dimmed'>
             <b>{t('receivedSize')}:</b> {bytes(request.receivedBytes)}
-            {request.maxBytes !== null || request.closeAtBytes !== null
-              ? ` / ${bytes((request.maxBytes ?? request.closeAtBytes)!)}`
-              : ''}
+            {(() => {
+              const limit =
+                request.maxBytes && request.closeAtBytes
+                  ? Math.min(request.maxBytes, request.closeAtBytes)
+                  : (request.maxBytes ?? request.closeAtBytes);
+              return limit !== null ? ` / ${bytes(limit)}` : '';
+            })()}
           </Text>
           <Text size='xs' c='dimmed'>
             <b>{t('destination')}:</b> {request.folderName ?? t('form.rootFolder')}

@@ -1,10 +1,10 @@
-import type { Response } from '@/lib/api/response';
+import { useConfig } from '@/components/ConfigProvider';
+import { useApiPagination } from '@/components/pages/files/useApiPagination';
 import { useFileNavStore } from '@/lib/client/store/fileNav';
 import { Button, Center, Group, Modal, Pagination, SimpleGrid, Skeleton, Text } from '@mantine/core';
 import { IconFileZip } from '@tabler/icons-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import useSWR from 'swr';
 import { useShallow } from 'zustand/shallow';
 import { mutateFileRequests } from '../actions';
 import { type FileRequest, getFileRequestPath } from '../types';
@@ -20,10 +20,11 @@ export default function ViewRequestFilesModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation(['fileRequests', 'common']);
+  const route = useConfig().fileRequests.route;
   const [page, setPage] = useState(1);
 
-  const { data: files, isLoading } = useSWR<Response['/api/user/files']>(
-    request ? `/api/user/files?fileRequest=${request.id}&page=${page}&perpage=15` : null,
+  const { data: files, isLoading } = useApiPagination(
+    request ? { page, perpage: 15, fileRequestId: request.id } : null,
     {
       onSuccess: (data) => {
         if (data.pages && data.pages > 0 && page > data.pages) setPage(data.pages);
@@ -100,13 +101,13 @@ export default function ViewRequestFilesModal({
 
         <Group justify='space-between' mt='xs'>
           <Text size='sm' c='dimmed'>
-            {request ? getFileRequestPath(request) : ''}
+            {request ? getFileRequestPath(request, route) : ''}
           </Text>
           <Group gap='sm'>
             {request && (files?.total ?? request.receivedFiles) > 0 && (
               <Button
                 component='a'
-                href={`/api/user/file-requests/${request.id}/export`}
+                href={`/api/file-request/${request.id}/export`}
                 target='_blank'
                 variant='outline'
                 size='compact-sm'

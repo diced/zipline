@@ -29,7 +29,7 @@ import {
   preflightFileRequestUpload,
   validateFileRequestUpload,
 } from '@/lib/db/models/fileRequest';
-import { getUser } from '@/lib/db/models/user';
+import { getUser, type User } from '@/lib/db/models/user';
 import { files, filesToTags, incompleteFiles, tags, users } from '@/lib/db/schema';
 import { sanitizeFilename } from '@/lib/fs';
 import { log } from '@/lib/logger';
@@ -142,9 +142,15 @@ export default typedPlugin(
         }
 
         // use quota of folder owner for anonymous uploads
-        let quotaUser = req.user ? req.user : null;
-        if (fileRequest) quotaUser = await getUser(fileRequest.userId);
-        if (!quotaUser && folder?.userId) quotaUser = await getUser(folder.userId);
+        let quotaUser: Pick<User, 'id' | 'quota'> | null = req.user ? req.user : null;
+        if (fileRequest) {
+          const quota = await db.query.userQuotas.findFirst({ where: { userId: fileRequest.userId } });
+          quotaUser = { id: fileRequest.userId, quota: quota ?? null };
+        }
+        if (!quotaUser && folder?.userId) {
+          const quota = await db.query.userQuotas.findFirst({ where: { userId: folder.userId } });
+          quotaUser = { id: folder.userId, quota: quota ?? null };
+        }
 
         if (start === 0) {
           if (fileRequest) {
@@ -340,30 +346,44 @@ export default typedPlugin(
               if (!quotaUser) return;
 
               logger.info(
-                `${fileRequest ? '[file request upload]' : quotaUser.username} uploaded ${file.name}`,
+                `${fileRequest ? '[file request upload]' : (req.user?.username ?? '[anonymous]')} uploaded ${file.name}`,
                 {
                   size: bytes(file.size),
                   partial: true,
                 },
               );
-              onUpload(config, {
-                user: quotaUser,
-                file: { ...file, thumbnail: null, tags: [] },
-                link: {
-                  raw: `${domain}${formatRootUrl('/raw', file.name)}`,
-                  returned: responseUrl,
-                },
-                ...(fileRequest
-                  ? {
-                      fileRequest: {
-                        id: fileRequest.id,
-                        name: fileRequest.name,
-                        route: fileRequest.route,
-                        vanity: fileRequest.vanity,
-                      },
-                    }
-                  : {}),
-              });
+
+              const hasWebhooks = Boolean(
+                config.discord?.onUpload ||
+                config.discord?.onFileRequest ||
+                config.httpWebhook.onUpload ||
+                config.httpWebhook.onFileRequest,
+              );
+              if (!hasWebhooks) return;
+
+              void (async () => {
+                const webhookUser = req.user?.id === quotaUser.id ? req.user : await getUser(quotaUser.id);
+                if (!webhookUser) return;
+
+                onUpload(config, {
+                  user: webhookUser,
+                  file: { ...file, thumbnail: null, tags: [] },
+                  link: {
+                    raw: `${domain}${formatRootUrl('/raw', file.name)}`,
+                    returned: responseUrl,
+                  },
+                  ...(fileRequest
+                    ? {
+                        fileRequest: {
+                          id: fileRequest.id,
+                          name: fileRequest.name,
+                          route: config.fileRequests.route,
+                          vanity: fileRequest.vanity,
+                        },
+                      }
+                    : {}),
+                });
+              })();
             },
           });
 

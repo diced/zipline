@@ -193,7 +193,6 @@ export const export4Schema = z.object({
           id: z.string(),
           createdAt: z.string().refine((date) => !isNaN(Date.parse(date)), 'Invalid date'),
           name: z.string(),
-          route: z.string().optional(),
           vanity: z.string().nullish(),
           description: z.string().nullish(),
           enabled: z.boolean(),

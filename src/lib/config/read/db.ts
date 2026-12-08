@@ -39,6 +39,8 @@ export const DATABASE_TO_PROP = {
   urlsRoute: 'urls.route',
   urlsLength: 'urls.length',
 
+  fileRequestsRoute: 'fileRequests.route',
+
   featuresImageCompression: 'features.imageCompression',
   featuresRobotsTxt: 'features.robotsTxt',
   featuresHealthcheck: 'features.healthcheck',

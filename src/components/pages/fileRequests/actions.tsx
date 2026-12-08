@@ -12,8 +12,12 @@ export function mutateFileRequests() {
   return mutate('/api/user/file-requests');
 }
 
-export function copyFileRequestUrl(request: FileRequest, clipboard: ReturnType<typeof useClipboard>) {
-  const url = getFileRequestUrl(request);
+export function copyFileRequestUrl(
+  request: FileRequest,
+  route: string,
+  clipboard: ReturnType<typeof useClipboard>,
+) {
+  const url = getFileRequestUrl(request, route);
   const copiedUrl = request.discordPreviewMode === 'none' ? `<${url}>` : url;
   copyLink(copiedUrl, clipboard, url);
 }

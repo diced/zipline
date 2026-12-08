@@ -200,6 +200,17 @@ const configSchema = z.object({
     route: z.string().startsWith('/').min(1).trim().toLowerCase().default('/go'),
     length: z.number().default(6),
   }),
+  fileRequests: z.object({
+    route: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(
+        /^\/[a-z0-9_-]+$/,
+        'File requests route must be a single path segment starting with / (e.g. /request)',
+      )
+      .default('/request'),
+  }),
   datasource: z
     .object({
       type: z.enum(['local', 's3']).default('local'),
@@ -475,6 +486,14 @@ export const schema = configSchema.superRefine((config, ctx) => {
       message: 'filesDefaultExpiration must be less than or equal to filesMaxExpiration',
       path: ['files', 'defaultExpiration'],
     });
+
+  if (config.fileRequests.route === config.files.route || config.fileRequests.route === config.urls.route) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'fileRequestsRoute cannot match filesRoute or urlsRoute',
+      path: ['fileRequests', 'route'],
+    });
+  }
 });
 
 export type Config = z.infer<typeof schema>;

@@ -92,6 +92,8 @@ export const zipline = pgTable(
     urlsRoute: text().default('/go').notNull(),
     urlsLength: integer().default(6).notNull(),
 
+    fileRequestsRoute: text().default('/request').notNull(),
+
     featuresImageCompression: boolean().default(true).notNull(),
     featuresRobotsTxt: boolean().default(true).notNull(),
     featuresHealthcheck: boolean().default(true).notNull(),
@@ -236,7 +238,6 @@ export const fileRequests = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     name: text().notNull(),
-    route: text().default('/request').notNull(),
     vanity: text(),
     description: text(),
     enabled: boolean().default(true).notNull(),

@@ -280,7 +280,6 @@ export default typedPlugin(
           createdAt: request.createdAt.toISOString(),
           id: request.id,
           name: request.name,
-          route: request.route,
           vanity: request.vanity,
           description: request.description,
           enabled: request.enabled,

@@ -1,3 +1,4 @@
+import { useConfig } from '@/components/ConfigProvider';
 import GridTableSwitcher from '@/components/GridTableSwitcher';
 import QRCodeModal from '@/components/QRCodeModal';
 import { useViewStore } from '@/lib/client/store/view';
@@ -15,6 +16,7 @@ import FileRequestTableView from './views/FileRequestTableView';
 
 export default function DashboardFileRequests() {
   const { t } = useTranslation(['fileRequests', 'common']);
+  const route = useConfig().fileRequests.route;
   const view = useViewStore((state) => state.fileRequests);
   const { data, error, isLoading } = useSWR<FileRequestList>('/api/user/file-requests');
 
@@ -68,8 +70,7 @@ export default function DashboardFileRequests() {
       return (
         request.name.toLowerCase().includes(query) ||
         (request.vanity ?? '').toLowerCase().includes(query) ||
-        (request.folderName ?? '').toLowerCase().includes(query) ||
-        request.route.toLowerCase().includes(query)
+        (request.folderName ?? '').toLowerCase().includes(query)
       );
     });
   }, [data, now, searchQuery, statusFilter]);
@@ -88,7 +89,7 @@ export default function DashboardFileRequests() {
       />
 
       <QRCodeModal
-        url={qrRequest ? getFileRequestPath(qrRequest) : ''}
+        url={qrRequest ? getFileRequestPath(qrRequest, route) : ''}
         opened={!!qrRequest}
         onClose={() => setQrRequest(null)}
       />

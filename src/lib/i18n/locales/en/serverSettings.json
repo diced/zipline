@@ -296,6 +296,10 @@
       "label": "Route",
       "description": "The route to use for file uploads. Requires a server restart."
     },
+    "fileRequestsRoute": {
+      "label": "File Requests Route",
+      "description": "The route to use for file request links. Cannot be /. Requires a server restart."
+    },
     "length": {
       "label": "Length",
       "description": "The length of the file name (for randomly generated names)."

@@ -1,6 +1,8 @@
+import { useConfig } from '@/components/ConfigProvider';
 import DiscordComponentEmbedBuilder from '@/components/DiscordComponentEmbedBuilder';
 import FolderComboboxOptions from '@/components/folders/FolderComboboxOptions';
 import type { Response } from '@/lib/api/response';
+import { bytes } from '@/lib/bytes';
 import { useFolders } from '@/lib/client/hooks/useFolders';
 import {
   defaultDiscordFileRequestComponentEmbed,
@@ -8,19 +10,14 @@ import {
   type DiscordFileRequestPreviewMode,
 } from '@/lib/discord';
 import { fetchApi } from '@/lib/fetchApi';
-import {
-  DEFAULT_FILE_REQUEST_ROUTE,
-  isValidFileRequestRoute,
-  isValidFileRequestVanity,
-  normalizeFileRequestRoute,
-} from '@/lib/fileRequestTypes';
+import { isValidFileRequestVanity } from '@/lib/fileRequestTypes';
 import { buildFolderHierarchy } from '@/lib/folderHierarchy';
+import { formatRootUrl } from '@/lib/url';
 import {
   Button,
   Collapse,
   Combobox,
   Divider,
-  Group,
   InputBase,
   Modal,
   MultiSelect,
@@ -58,20 +55,10 @@ import useSWR from 'swr';
 import { mutateFileRequests } from '../actions';
 import type { FileRequest } from '../types';
 
-const sizeUnits = {
-  KB: 1024,
-  MB: 1024 ** 2,
-  GB: 1024 ** 3,
-  TB: 1024 ** 4,
-} as const;
-
 const MAX_SAFE_BYTES = Number.MAX_SAFE_INTEGER;
-
-type SizeUnit = keyof typeof sizeUnits;
 
 type FormValues = {
   name: string;
-  route: string;
   vanity: string;
   description: string;
   enabled: boolean;
@@ -88,29 +75,17 @@ type FormValues = {
   maxFilesEnabled: boolean;
   maxFiles: number | string;
   storageLimitEnabled: boolean;
-  storageLimit: number | string;
-  storageLimitUnit: SizeUnit;
+  storageLimit: string;
   closeSizeEnabled: boolean;
-  closeSize: number | string;
-  closeSizeUnit: SizeUnit;
+  closeSize: string;
   allowedTypes: string[];
   folderId: string | null;
 };
-
-function editableSize(value: number | null): { amount: number | string; unit: SizeUnit } {
-  if (!value) return { amount: '', unit: 'MB' };
-  const unit =
-    (Object.entries(sizeUnits) as [SizeUnit, number][])
-      .reverse()
-      .find(([, multiplier]) => value >= multiplier)?.[0] ?? 'KB';
-  return { amount: Number((value / sizeUnits[unit]).toFixed(2)), unit };
-}
 
 function buildInitialValues(editing: FileRequest | null, initialFolderId: string | null): FormValues {
   if (!editing) {
     return {
       name: '',
-      route: DEFAULT_FILE_REQUEST_ROUTE,
       vanity: '',
       description: '',
       enabled: true,
@@ -128,21 +103,15 @@ function buildInitialValues(editing: FileRequest | null, initialFolderId: string
       maxFiles: '',
       storageLimitEnabled: false,
       storageLimit: '',
-      storageLimitUnit: 'GB',
       closeSizeEnabled: false,
       closeSize: '',
-      closeSizeUnit: 'GB',
       allowedTypes: [],
       folderId: initialFolderId,
     };
   }
 
-  const storageLimit = editableSize(editing.maxBytes);
-  const closeSize = editableSize(editing.closeAtBytes);
-
   return {
     name: editing.name,
-    route: editing.route ?? DEFAULT_FILE_REQUEST_ROUTE,
     vanity: editing.vanity ?? '',
     description: editing.description ?? '',
     enabled: editing.enabled,
@@ -159,11 +128,9 @@ function buildInitialValues(editing: FileRequest | null, initialFolderId: string
     maxFilesEnabled: editing.maxFiles !== null,
     maxFiles: editing.maxFiles ?? '',
     storageLimitEnabled: editing.maxBytes !== null,
-    storageLimit: storageLimit.amount,
-    storageLimitUnit: storageLimit.unit,
+    storageLimit: editing.maxBytes ? bytes(editing.maxBytes) : '',
     closeSizeEnabled: editing.closeAtBytes !== null,
-    closeSize: closeSize.amount,
-    closeSizeUnit: closeSize.unit,
+    closeSize: editing.closeAtBytes ? bytes(editing.closeAtBytes) : '',
     allowedTypes: editing.allowedTypes,
     folderId: editing.folderId,
   };
@@ -212,6 +179,7 @@ function FileRequestForm({
   onClose: () => void;
 }) {
   const { t } = useTranslation('fileRequests');
+  const fileRequestsRoute = useConfig().fileRequests.route;
   const { data: folders } = useFolders();
   const { data: userTags } = useSWR<Extract<Response['/api/user/tags'], any[]>>('/api/user/tags');
   const [now] = useState(() => new Date());
@@ -229,7 +197,6 @@ function FileRequestForm({
     initialValues: buildInitialValues(editing, initialFolderId),
     validate: {
       name: (value) => (value.trim() ? null : t('form.nameRequired')),
-      route: (value) => (isValidFileRequestRoute(value) ? null : t('form.routeInvalid')),
       vanity: (value) => {
         const trimmed = value.trim();
         return !trimmed || isValidFileRequestVanity(trimmed) ? null : t('form.vanityInvalid');
@@ -243,21 +210,21 @@ function FileRequestForm({
       },
       storageLimit: (value, values) => {
         if (!values.storageLimitEnabled) return null;
-        if (value === '') return t('form.limitRequired');
-        const total = Math.round(Number(value) * sizeUnits[values.storageLimitUnit]);
+        if (!value.trim()) return t('form.limitRequired');
+        const total = bytes(value.trim());
         if (!Number.isFinite(total) || total < 1 || total > MAX_SAFE_BYTES) return t('form.sizeTooLarge');
         return null;
       },
       closeSize: (value, values) => {
         if (!values.closeSizeEnabled) return null;
-        if (value === '') return t('form.limitRequired');
-        const closeBytes = Math.round(Number(value) * sizeUnits[values.closeSizeUnit]);
+        if (!value.trim()) return t('form.limitRequired');
+        const closeBytes = bytes(value.trim());
         if (!Number.isFinite(closeBytes) || closeBytes < 1 || closeBytes > MAX_SAFE_BYTES)
           return t('form.sizeTooLarge');
         if (
           values.storageLimitEnabled &&
-          values.storageLimit !== '' &&
-          closeBytes > Math.round(Number(values.storageLimit) * sizeUnits[values.storageLimitUnit])
+          values.storageLimit.trim() !== '' &&
+          closeBytes > bytes(values.storageLimit.trim())
         )
           return t('form.closeSizeAboveLimit');
         return null;
@@ -289,7 +256,6 @@ function FileRequestForm({
     const expiresDate = values.expiresAt ? new Date(values.expiresAt) : null;
     const payload = {
       name: values.name.trim(),
-      route: normalizeFileRequestRoute(values.route),
       vanity: values.vanity.trim() || null,
       description: values.description.trim() || null,
       enabled: values.enabled,
@@ -308,13 +274,11 @@ function FileRequestForm({
           : null,
       maxFiles: values.maxFilesEnabled && values.maxFiles !== '' ? Number(values.maxFiles) : null,
       maxBytes:
-        values.storageLimitEnabled && values.storageLimit !== ''
-          ? Math.round(Number(values.storageLimit) * sizeUnits[values.storageLimitUnit])
+        values.storageLimitEnabled && values.storageLimit.trim() !== ''
+          ? bytes(values.storageLimit.trim())
           : null,
       closeAtBytes:
-        values.closeSizeEnabled && values.closeSize !== ''
-          ? Math.round(Number(values.closeSize) * sizeUnits[values.closeSizeUnit])
-          : null,
+        values.closeSizeEnabled && values.closeSize.trim() !== '' ? bytes(values.closeSize.trim()) : null,
       allowedTypes: values.allowedTypes.map((value) => value.trim()).filter(Boolean),
       folderId: values.folderId || null,
       ...(values.removePassword ? { password: null } : values.password ? { password: values.password } : {}),
@@ -405,23 +369,14 @@ function FileRequestForm({
         </SimpleGrid>
 
         <div>
-          <Group gap='xs' align='flex-start' wrap='nowrap'>
-            <TextInput
-              label={t('form.route')}
-              placeholder={t('form.routePlaceholder')}
-              leftSection={<IconLink size='1rem' />}
-              w={180}
-              {...form.getInputProps('route')}
-            />
-            <TextInput
-              label={t('form.vanity')}
-              placeholder={t('form.vanityPlaceholder')}
-              style={{ flex: 1 }}
-              {...form.getInputProps('vanity')}
-            />
-          </Group>
+          <TextInput
+            label={t('form.vanity')}
+            placeholder={t('form.vanityPlaceholder')}
+            leftSection={<IconLink size='1rem' />}
+            {...form.getInputProps('vanity')}
+          />
           <Text c='dimmed' size='xs' mt={4}>
-            {`${normalizeFileRequestRoute(form.values.route)}/${form.values.vanity.trim() || (editing?.id ?? 'id')}`}
+            {formatRootUrl(fileRequestsRoute, form.values.vanity.trim() || (editing?.id ?? 'id'))}
           </Text>
         </div>
 
@@ -453,26 +408,13 @@ function FileRequestForm({
               {...form.getInputProps('storageLimitEnabled', { type: 'checkbox' })}
             />
             <Collapse expanded={form.values.storageLimitEnabled}>
-              <Group gap='xs' align='flex-start' wrap='nowrap' pt='xs'>
-                <NumberInput
-                  aria-label={t('form.storageLimit')}
-                  placeholder={t('form.sizePlaceholder')}
-                  leftSection={<IconDatabase size='1rem' />}
-                  min={0.01}
-                  max={Math.floor(MAX_SAFE_BYTES / sizeUnits[form.values.storageLimitUnit])}
-                  decimalScale={2}
-                  style={{ flex: 1 }}
-                  {...form.getInputProps('storageLimit')}
-                />
-                <Select
-                  aria-label={t('form.sizeUnit')}
-                  data={Object.keys(sizeUnits)}
-                  allowDeselect={false}
-                  w={84}
-                  comboboxProps={{ withinPortal: true }}
-                  {...form.getInputProps('storageLimitUnit')}
-                />
-              </Group>
+              <TextInput
+                pt='xs'
+                aria-label={t('form.storageLimit')}
+                placeholder='1 GB'
+                leftSection={<IconDatabase size='1rem' />}
+                {...form.getInputProps('storageLimit')}
+              />
             </Collapse>
           </div>
 
@@ -503,26 +445,13 @@ function FileRequestForm({
               {...form.getInputProps('closeSizeEnabled', { type: 'checkbox' })}
             />
             <Collapse expanded={form.values.closeSizeEnabled}>
-              <Group gap='xs' align='flex-start' wrap='nowrap' pt='xs'>
-                <NumberInput
-                  aria-label={t('form.closeSize')}
-                  placeholder={t('form.sizePlaceholder')}
-                  leftSection={<IconDatabase size='1rem' />}
-                  min={0.01}
-                  max={Math.floor(MAX_SAFE_BYTES / sizeUnits[form.values.closeSizeUnit])}
-                  decimalScale={2}
-                  style={{ flex: 1 }}
-                  {...form.getInputProps('closeSize')}
-                />
-                <Select
-                  aria-label={t('form.sizeUnit')}
-                  data={Object.keys(sizeUnits)}
-                  allowDeselect={false}
-                  w={84}
-                  comboboxProps={{ withinPortal: true }}
-                  {...form.getInputProps('closeSizeUnit')}
-                />
-              </Group>
+              <TextInput
+                pt='xs'
+                aria-label={t('form.closeSize')}
+                placeholder='1 GB'
+                leftSection={<IconDatabase size='1rem' />}
+                {...form.getInputProps('closeSize')}
+              />
             </Collapse>
           </div>
 

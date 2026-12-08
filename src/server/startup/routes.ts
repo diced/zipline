@@ -53,15 +53,16 @@ export async function registerRoutes(server: FastifyInstance, mode: string) {
   await Promise.all(routePlugins.map((route) => server.register(route)));
 
   if (mode === 'production') {
-    server.get<{ Params: { id: string } }>('/request/:id', async (req, res) => {
-      const fileRequest = await findFileRequestBySlug(req.params.id, '/request');
+    const fileRequestsRoute = config.fileRequests.route;
+    server.get<{ Params: { id: string } }>(`${fileRequestsRoute}/:id`, async (req, res) => {
+      const fileRequest = await findFileRequestBySlug(req.params.id);
       if (fileRequest && (await serveFileRequestDiscordPreview(req, res, fileRequest))) return;
       return res.serveIndex();
     });
     server.serveIndex('/dashboard*');
     server.serveIndex('/auth*');
     server.serveIndex('/folder*');
-    server.serveIndex('/request*');
+    server.serveIndex(`${fileRequestsRoute}*`);
   }
 
   server.get('/', (_, res) => res.redirect('/dashboard', 301));

@@ -4,13 +4,15 @@ import { datasource } from '@/lib/datasource';
 import { db } from '@/lib/db';
 import { findFileRequestBySlug } from '@/lib/db/models/fileRequest';
 import { files } from '@/lib/db/schema';
-import { normalizeFileRequestRoute } from '@/lib/fileRequestTypes';
 import { isThumbnail, sanitizeFilename } from '@/lib/fs';
 import { log } from '@/lib/logger';
 import { secondlyRatelimit } from '@/lib/ratelimits';
+import { parseUserToken } from '@/server/middleware/user';
+import { getSession } from '@/server/session';
 import typedPlugin from '@/server/typedPlugin';
 import { ZipArchive } from 'archiver';
-import { and, desc, eq, gt, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, or } from 'drizzle-orm';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { z } from 'zod';
@@ -19,23 +21,48 @@ const logger = log('api').c('file-request').c('[id]').c('export');
 
 export const PATH = '/api/file-request/:id/export';
 
+async function getOptionalUserId(req: FastifyRequest, res: FastifyReply): Promise<string | null> {
+  const authorization = req.headers.authorization;
+  if (authorization) {
+    const token = parseUserToken(authorization, true);
+    if (!token) return null;
+
+    const user = await db.query.users.findFirst({
+      columns: { id: true },
+      where: { token },
+    });
+    return user?.id ?? null;
+  }
+
+  if (!req.cookies['zipline_session']) return null;
+
+  const session = await getSession(req, res);
+  if (session.tokenAuth || !session.id || !session.sessionId) return null;
+
+  const user = await db.query.users.findFirst({
+    columns: { id: true },
+    where: { sessions: { id: session.sessionId } },
+  });
+  return user?.id ?? null;
+}
+
 export default typedPlugin(
   async (server) => {
     server.get(
       PATH,
       {
         schema: {
-          description: 'Download a ZIP archive of received files for a public file request when enabled.',
+          description:
+            'Download a ZIP archive of received files for a file request. Owners can always export; public visitors require showReceivedFiles and a valid access token when password-protected.',
           params: z.object({ id: z.string() }),
           querystring: z.object({
-            route: z.string().optional(),
+            token: z.string().optional(),
           }),
         },
         ...secondlyRatelimit(10),
       },
       async (req, res) => {
-        const route = req.query.route ? normalizeFileRequestRoute(req.query.route) : undefined;
-        const row = await findFileRequestBySlug(req.params.id, route);
+        const row = await findFileRequestBySlug(req.params.id);
         if (!row) throw new ApiError(4012);
 
         const request = await db.query.fileRequests.findFirst({
@@ -49,12 +76,20 @@ export default typedPlugin(
           where: { id: row.id },
         });
         if (!request) throw new ApiError(4012);
-        if (!request.showReceivedFiles) throw new ApiError(9001);
 
-        const tokenHeader = req.headers['x-zipline-file-request-token'];
-        const accessToken = typeof tokenHeader === 'string' ? tokenHeader : undefined;
-        if (request.password && !verifyAccessToken(accessToken, 'fileRequest', request.id))
-          throw new ApiError(3004);
+        const userId = await getOptionalUserId(req, res);
+        const isOwner = userId === request.userId;
+
+        if (!isOwner) {
+          if (!request.showReceivedFiles) throw new ApiError(9001);
+
+          const tokenHeader = req.headers['x-zipline-file-request-token'];
+          const cookieToken = req.cookies[`zipline_file_request_${request.id}`];
+          const accessToken =
+            cookieToken || (typeof tokenHeader === 'string' ? tokenHeader : undefined) || req.query.token;
+          if (request.password && !verifyAccessToken(accessToken, 'fileRequest', request.id))
+            throw new ApiError(3004);
+        }
 
         const now = new Date();
         const received = await db
@@ -64,17 +99,22 @@ export default typedPlugin(
             and(
               eq(files.fileRequestId, request.id),
               eq(files.userId, request.userId),
-              isNull(files.password),
-              or(isNull(files.deletesAt), gt(files.deletesAt, now)),
-              or(isNull(files.maxViews), lt(files.views, files.maxViews)),
+              ...(isOwner
+                ? []
+                : [
+                    isNull(files.password),
+                    isNull(files.maxViews),
+                    or(isNull(files.deletesAt), gt(files.deletesAt, now)),
+                  ]),
             ),
           )
           .orderBy(desc(files.createdAt));
 
         if (!received.length) throw new ApiError(1025);
 
-        logger.info(`public file request export requested: ${request.name}`, {
+        logger.info(`file request export requested: ${request.name}`, {
           fileRequest: request.id,
+          ...(isOwner ? { user: userId } : {}),
         });
 
         res.hijack();
@@ -88,7 +128,7 @@ export default typedPlugin(
           `attachment; filename="${sanitized}"; filename*=UTF-8''${encodeURIComponent(dl)}`,
         );
 
-        const zip = new ZipArchive({ zlib: { level: 1 } });
+        const zip = new ZipArchive({ zlib: { level: isOwner ? 9 : 1 } });
         const streams: Readable[] = [];
         let failed = false;
 
@@ -97,7 +137,7 @@ export default typedPlugin(
           failed = true;
 
           logger
-            .error('error during public file request export zip creation', { fileRequest: request!.id })
+            .error('error during file request export zip creation', { fileRequest: request!.id })
             .error(error as Error);
           zip.abort();
           zip.destroy();
@@ -121,7 +161,7 @@ export default typedPlugin(
               return;
             }
             if (!stream) {
-              logger.warn('failed to get file stream for public file request export', {
+              logger.warn('failed to get file stream for file request export', {
                 file: file.id,
                 fileRequest: request.id,
               });

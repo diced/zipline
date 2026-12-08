@@ -1,5 +1,6 @@
 import { createAccessToken, verifyAccessToken } from '@/lib/accessToken';
 import { ApiError } from '@/lib/api/errors';
+import { config } from '@/lib/config';
 import { verifyPassword } from '@/lib/crypto';
 import { db } from '@/lib/db';
 import { fileColumns, filePasswordExtra, formatFiles } from '@/lib/db/models/file';
@@ -10,15 +11,19 @@ import {
   publicFileRequestSchema,
   type PublicFileRequest,
 } from '@/lib/db/models/fileRequest';
-import { normalizeFileRequestRoute } from '@/lib/fileRequestTypes';
+import { files } from '@/lib/db/schema';
 import { secondlyRatelimit } from '@/lib/ratelimits';
 import typedPlugin from '@/server/typedPlugin';
+import { and, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import { z } from 'zod';
 
 export type ApiFileRequestResponse = (PublicFileRequest & { open: boolean }) | { token: string };
 
 const paramsSchema = z.object({ id: z.string() });
-const querySchema = z.object({ route: z.string().optional() });
+const querySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  perpage: z.coerce.number().int().min(1).max(50).default(9),
+});
 export const PATH = '/api/file-request/:id';
 
 export default typedPlugin(
@@ -34,8 +39,7 @@ export default typedPlugin(
         },
       },
       async (req, res) => {
-        const route = req.query.route ? normalizeFileRequestRoute(req.query.route) : undefined;
-        const row = await findFileRequestBySlug(req.params.id, route);
+        const row = await findFileRequestBySlug(req.params.id);
         if (!row) throw new ApiError(4012);
 
         const [request] = await listFileRequests(row.userId, row.id);
@@ -48,35 +52,51 @@ export default typedPlugin(
           request.showReceivedFiles &&
           (!request.passwordProtected || verifyAccessToken(accessToken, 'fileRequest', request.id));
 
-        const now = new Date();
-        const receivedFilesList = canListFiles
-          ? formatFiles(
-              await db.query.files.findMany({
-                columns: fileColumns,
-                extras: filePasswordExtra,
-                where: { fileRequestId: request.id, userId: row.userId },
-                orderBy: (file, { desc }) => desc(file.createdAt),
-                with: { thumbnail: { columns: { path: true } } },
-              }),
-            )
-              .filter(
-                (file) =>
-                  (!file.deletesAt || file.deletesAt > now) &&
-                  (file.maxViews === null || file.views < file.maxViews),
-              )
-              .map((file) => ({
-                ...file,
-                folderId: null,
-                uploaderName: null,
-                uploaderNote: null,
-              }))
-          : undefined;
+        let filesPayload:
+          | { files: PublicFileRequest['files']; filesTotal: number; filesPages: number }
+          | undefined;
+
+        if (canListFiles) {
+          const { page, perpage } = req.query;
+          const now = new Date();
+          const fileFilter = (file: typeof files) =>
+            and(
+              eq(file.fileRequestId, request.id),
+              eq(file.userId, row.userId),
+              or(isNull(file.deletesAt), gt(file.deletesAt, now)),
+              or(isNull(file.maxViews), lt(file.views, file.maxViews)),
+            )!;
+
+          const [fileRows, filesTotal] = await Promise.all([
+            db.query.files.findMany({
+              columns: fileColumns,
+              extras: filePasswordExtra,
+              where: { RAW: fileFilter },
+              orderBy: (file, { desc }) => desc(file.createdAt),
+              offset: (page - 1) * perpage,
+              limit: perpage,
+              with: { thumbnail: { columns: { path: true } } },
+            }),
+            db.$count(files, fileFilter(files)),
+          ]);
+
+          filesPayload = {
+            files: formatFiles(fileRows).map((file) => ({
+              ...file,
+              folderId: null,
+              uploaderName: null,
+              uploaderNote: null,
+            })),
+            filesTotal,
+            filesPages: Math.max(1, Math.ceil(filesTotal / perpage)),
+          };
+        }
 
         const { enabled: _enabled, folderId: _folderId, folderName: _folderName, ...publicRequest } = request;
         return res.send({
           ...publicRequest,
           open,
-          ...(receivedFilesList ? { files: receivedFilesList } : {}),
+          ...filesPayload,
         });
       },
     );
@@ -87,24 +107,29 @@ export default typedPlugin(
         schema: {
           description: 'Verify a file request password and return a short-lived upload token.',
           params: paramsSchema,
-          querystring: querySchema,
           body: z.object({ password: z.string().max(256) }),
           response: { 200: z.object({ token: z.string() }) },
         },
         ...secondlyRatelimit(10),
       },
       async (req, res) => {
-        const route = req.query.route ? normalizeFileRequestRoute(req.query.route) : undefined;
-        const request = await findFileRequestBySlug(req.params.id, route);
+        const request = await findFileRequestBySlug(req.params.id);
         if (!request) throw new ApiError(4012);
         const [summary] = await listFileRequests(request.userId, request.id);
         if (!summary || (!fileRequestIsOpen(summary) && !summary.showReceivedFiles)) throw new ApiError(1073);
         if (!request.password || !(await verifyPassword(req.body.password, request.password)))
           throw new ApiError(3005);
 
-        return res.send({
-          token: createAccessToken({ type: 'fileRequest', id: request.id, expiresIn: 2 * 60 * 60_000 }),
+        const token = createAccessToken({ type: 'fileRequest', id: request.id, expiresIn: 2 * 60 * 60_000 });
+        res.setCookie(`zipline_file_request_${request.id}`, token, {
+          httpOnly: true,
+          sameSite: 'strict',
+          secure: config.core.returnHttpsUrls,
+          path: '/api/file-request',
+          maxAge: 2 * 60 * 60,
         });
+
+        return res.send({ token });
       },
     );
   },

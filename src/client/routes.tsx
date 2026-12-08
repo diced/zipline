@@ -92,10 +92,6 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            path: 'request/:id',
-            lazy: () => import('./pages/request/[id]'),
-          },
-          {
             path: ':route/:id',
             lazy: () => import('./pages/request/[id]'),
           },
