@@ -1,0 +1,44 @@
+{
+  "welcome": "歡迎回來，<b>{{username}}</b>",
+  "filesUploaded": "你已上傳 <b>{{files}}</b> 個檔案。",
+  "quota": {
+    "bytes": "你已使用 <b>{{used}}</b> 的儲存空間（上限 <b>{{max}}</b>）",
+    "files": "你已上傳 <b>{{files}}</b> 個檔案（上限 <b>{{max}}</b> 個檔案）。",
+    "urls": "你已建立 <b>{{urls}}</b> 個連結（上限 <b>{{max}}</b> 個連結）。"
+  },
+  "recents": {
+    "title": "最近檔案",
+    "viewAll": "檢視所有檔案",
+    "empty": "你目前沒有最近檔案，最近上傳的三個檔案將會顯示在此處。"
+  },
+  "stats": {
+    "title": "統計資料",
+    "viewMetrics": "檢視實例指標",
+    "description": "這些統計資料僅根據你的上傳內容計算。",
+    "filesUploaded": "已上傳檔案數",
+    "favoriteFiles": "已收藏檔案數",
+    "storageUsed": "已使用儲存空間",
+    "avgStorageUsed": "平均使用儲存空間",
+    "fileViews": "檔案瀏覽次數",
+    "avgFileViews": "平均檔案瀏覽次數",
+    "linksCreated": "已建立連結數",
+    "linkViews": "連結總瀏覽次數"
+  },
+  "fileTypes": {
+    "title": "檔案類型",
+    "columns": {
+      "type": "檔案類型",
+      "count": "數量"
+    }
+  },
+  "activity": {
+    "title": "近期活動",
+    "description": "你過去這段期間的上傳與登入紀錄：",
+    "range_other": "{{count}} 天",
+    "uploads": "上傳",
+    "logins": "登入",
+    "empty": "此期間尚無任何上傳或登入紀錄",
+    "today": "今天",
+    "yesterday": "昨天"
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "notifications": {
+    "deleted": {
+      "title": "檔案已刪除",
+      "message": "已刪除 {{name}}"
+    },
+    "favorited": {
+      "title": "已加入最愛",
+      "message": "已將 {{name}} 加入最愛"
+    },
+    "unfavorited": {
+      "title": "已移除最愛",
+      "message": "已將 {{name}} 從最愛中移除"
+    },
+    "createFolderError": {
+      "title": "建立資料夾時發生錯誤"
+    },
+    "folderCreated": {
+      "title": "已建立資料夾",
+      "message": "已建立資料夾 {{folder}}，並加入 {{name}}"
+    },
+    "removeFromFolderError": {
+      "title": "從資料夾移除時發生錯誤"
+    },
+    "removedFromFolder": {
+      "title": "已從資料夾移除檔案",
+      "message": "已將 {{name}} 從 {{folder}} 移除"
+    },
+    "addToFolderError": {
+      "title": "加入資料夾時發生錯誤"
+    },
+    "addedToFolder": {
+      "title": "已加入資料夾",
+      "message": "已將 {{name}} 加入 {{folder}}"
+    },
+    "addMultipleToFolderError": {
+      "title": "將檔案加入資料夾時發生錯誤"
+    },
+    "addedMultipleToFolder": {
+      "title": "已將檔案加入資料夾",
+      "message": "已將 {{count}} 個檔案加入 {{folder}}"
+    },
+    "saveTagsError": {
+      "title": "儲存標籤失敗"
+    },
+    "tagsSaved": {
+      "title": "已儲存標籤",
+      "message": "已為檔案 {{name}} 儲存 {{count}} 個標籤"
+    },
+    "removePasswordError": {
+      "title": "移除密碼失敗..."
+    },
+    "passwordRemoved": {
+      "title": "已移除密碼！",
+      "message": "已從此檔案移除密碼。"
+    },
+    "saveChangesError": {
+      "title": "儲存變更失敗..."
+    },
+    "changesSaved": {
+      "title": "已儲存變更！",
+      "message": "對此檔案的變更已儲存。"
+    }
+  },
+  "delete": {
+    "confirm": "刪除 {{name}}",
+    "message": "您確定要刪除 {{name}} 嗎？此操作無法復原。"
+  },
+  "contextMenu": {
+    "openInNewTab": "在新分頁開啟",
+    "copyLink": "複製連結",
+    "copyRawLink": "複製原始連結",
+    "favorite": "加入最愛",
+    "unfavorite": "移除最愛",
+    "removeFromFolder": "從資料夾移除",
+    "moveToFolder": "移動至資料夾",
+    "searchFolders": "搜尋資料夾...",
+    "createNamedFolder": "+ 建立「{{name}}」",
+    "noFolders": "尚無資料夾",
+    "createNewFolder": "+ 建立新資料夾",
+    "editDetails": "編輯詳細資訊"
+  },
+  "createFolderModal": {
+    "title": "建立資料夾",
+    "name": {
+      "label": "資料夾名稱",
+      "placeholder": "我的資料夾"
+    }
+  },
+  "stats": {
+    "type": "類型",
+    "size": "大小",
+    "createdAt": "建立時間",
+    "updatedAt": "更新時間",
+    "deletesAt": "自動刪除時間",
+    "views": "檢視次數",
+    "originalName": "原始名稱",
+    "anonymous": "匿名"
+  },
+  "details": {
+    "title": "詳細資訊",
+    "tags": {
+      "title": "標籤",
+      "placeholder": "選擇一個或多個標籤",
+      "empty": "找不到標籤，請在此選單外建立新標籤。"
+    },
+    "folder": {
+      "title": "資料夾",
+      "remove": "從資料夾「{{name}}」移除",
+      "placeholder": "新增至資料夾...",
+      "empty": "您目前沒有任何資料夾。開始輸入即可為此檔案建立新資料夾。",
+      "create": "+ 建立資料夾「{{name}}」"
+    }
+  },
+  "actions": {
+    "editDetails": "編輯檔案詳細資訊",
+    "delete": "刪除檔案",
+    "favorite": "加入最愛",
+    "unfavorite": "移除最愛",
+    "viewInNewTab": "在新分頁檢視檔案",
+    "openInNewTab": "在新分頁開啟",
+    "copyRawLink": "複製原始檔案連結",
+    "copyLink": "複製檔案連結",
+    "download": "下載檔案",
+    "showDetails": "顯示詳細資訊",
+    "hideDetails": "隱藏詳細資訊",
+    "previous": "上一個檔案",
+    "next": "下一個檔案"
+  },
+  "edit": {
+    "title": "正在編輯「{{name}}」",
+    "name": {
+      "label": "名稱",
+      "description": "重新命名檔案。"
+    },
+    "maxViews": {
+      "label": "最大檢視次數",
+      "placeholder": "無限制",
+      "description": "此檔案在自動刪除前可被檢視的最大次數。留空則不限制檢視次數。"
+    },
+    "originalName": {
+      "label": "原始名稱",
+      "description": "指定原始名稱。下載此檔案時，若啟用了產生的檔名，將會改以此「原始名稱」下載。"
+    },
+    "type": {
+      "label": "類型",
+      "description": "變更檔案的 MIME 類型。<b>除非您清楚了解後果，否則請勿變更此值</b>，否則可能會影響 Zipline 呈現特定檔案類型的方式。"
+    },
+    "password": {
+      "label": "密碼",
+      "description": "為此檔案設定密碼。留空則停用密碼保護。"
+    },
+    "removePassword": "移除密碼",
+    "save": "儲存變更"
+  },
+  "preview": {
+    "clickToView": "點擊以檢視檔案 {{name}}",
+    "clickToViewProtected": "點擊以檢視受保護的 {{name}}",
+    "clickToPlayVideo": "點擊以播放影片 {{name}}",
+    "clickToPlayAudio": "點擊以播放音訊 {{name}}",
+    "clickToViewText": "點擊以檢視文字 {{name}}",
+    "clickToDownloadCast": "點擊以下載 asciinema 錄製檔 {{name}}",
+    "clickToViewPdf": "點擊以檢視 PDF {{name}}",
+    "clickToViewInNewTab": "點擊以在新分頁檢視檔案 {{name}}",
+    "videoThumbnailAlt": "影片縮圖",
+    "imageAlt": "圖片",
+    "loading": "正在載入檔案...",
+    "loadError": "載入檔案時發生錯誤。",
+    "tooBig": "\n...\n檔案太大無法直接顯示，請點擊下載圖示以檢視或下載。"
+  },
+  "render": {
+    "renderedThrough": "此檔案透過 {{renderer}} 呈現",
+    "canRenderThrough": "此檔案可透過 {{renderer}} 呈現",
+    "showRendered": "顯示已呈現版本",
+    "hideRendered": "隱藏已呈現版本",
+    "katexError": "KaTeX 錯誤",
+    "showLess": "顯示較少內容",
+    "showMore": "顯示更多（還有 {{count}} 行）"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "url": {
+    "redirecting": "重定向至 <anchor>{{destination}}</anchor>"
+  },
+  "folder": {
+    "card": {
+      "files": "{{amount}}個文件",
+      "subfolders": "{{amount}}個子資料夾"
+    },
+    "pagination": "{{from}} - {{to}} / {{total}} 個文件",
+    "empty": "此資料夾為空.",
+    "files": "文件",
+    "pageTitle": "資料夾",
+    "subfolders": "子資料夾"
+  },
+  "folderUpload": {
+    "pageTitle": "上傳到 {{name}}",
+    "title": "上傳檔案到 {{name}}",
+    "public": "這個資料夾是 <anchor>公開</anchor> . 任何擁有連結的人都可以檢視其內容並上傳檔案.",
+    "pageTitleFallback": "上傳至資料夾",
+    "private": "只有資料夾擁有者才能查看其內容.但是,任何人都可以上傳文件,並且如果他們擁有特定文件的鏈接,仍然可以訪問自己上傳的文件."
+  },
+  "file": {
+    "download": "下載檔案",
+    "pageTitle": "查看文件",
+    "viewFolder": "檢視資料夾",
+    "viewRaw": "查看原始文件"
+  },
+  "password": {
+    "fileDescription": "此文件已設定密碼保護, 請輸入密碼查看",
+    "invalid": "密碼無效",
+    "title": "需要密碼",
+    "urlDescription": "此連結已設定密碼保護，請輸入密碼查看",
+    "verify": "核實"
+  }
+}

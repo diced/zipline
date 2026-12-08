@@ -1,0 +1,373 @@
+{
+  "admin": {
+    "title": "系統管理員",
+    "links": {
+      "metrics": {
+        "label": "指標統計",
+        "description": "全實例使用量圖表與統計資料"
+      },
+      "actions": {
+        "label": "操作",
+        "description": "維護工具與匯入／匯出"
+      },
+      "users": {
+        "label": "使用者",
+        "description": "管理使用者與配額"
+      },
+      "settings": {
+        "label": "設定",
+        "description": "伺服器設定"
+      },
+      "invites": {
+        "label": "邀請",
+        "description": "建立與管理邀請碼"
+      }
+    },
+    "storage": {
+      "title": "儲存空間",
+      "refresh": "重新整理儲存統計",
+      "loadFailed": "無法載入儲存空間資訊",
+      "used": "已使用 {{used}}"
+    },
+    "version": {
+      "title": "版本",
+      "loadFailed": "無法載入版本資訊。"
+    }
+  },
+  "page": {
+    "title": "伺服器操作",
+    "description": "用於伺服器管理的實用工具與指令碼。"
+  },
+  "list": {
+    "importExport": {
+      "label": "匯入／匯出資料",
+      "description": "允許你匯入或匯出伺服器資料與設定。"
+    },
+    "clearTemporaryFiles": {
+      "label": "清除暫存檔案",
+      "description": "移除暫存目錄中的所有暫存檔案。"
+    },
+    "clearZeroByteFiles": {
+      "label": "清除零位元組檔案",
+      "description": "從資料庫及／或儲存空間刪除所有大小為 0 位元組的檔案。"
+    },
+    "requeryFileSizes": {
+      "label": "重新查詢檔案大小",
+      "description": "重新計算並更新資料庫中所有檔案的大小。"
+    },
+    "generateThumbnails": {
+      "label": "產生縮圖",
+      "description": "為所有缺少縮圖的圖片與影片檔案建立縮圖。"
+    }
+  },
+  "modals": {
+    "confirmDelete": "是的，刪除",
+    "clearTemporaryFiles": {
+      "body": "這將會刪除儲存在暫存目錄（於設定中定義）內的暫存檔案。除非仍有正在處理中的檔案，否則不會造成影響。"
+    },
+    "clearZeroByteFiles": {
+      "body": "這將會從資料庫與資料來源刪除 {{count}} 個檔案。"
+    },
+    "requeryFileSizes": {
+      "body": "這將會重新查詢資料庫中每個檔案的大小。你也可以額外使用下方的選項。",
+      "forceUpdate": {
+        "label": "強制更新",
+        "description": "強制更新每個檔案的大小，即使它已經設定了大小。"
+      },
+      "forceDelete": {
+        "label": "強制刪除",
+        "description": "刪除在資料庫中找不到，或大小為 0 的檔案。"
+      },
+      "confirm": "重新查詢"
+    },
+    "generateThumbnails": {
+      "body": "這將會為所有尚未設定縮圖的檔案產生縮圖。你也可以額外使用下方的選項。",
+      "rerun": {
+        "label": "重新執行",
+        "description": "不論檔案是否已設定縮圖，皆重新執行所有檔案的縮圖產生。"
+      },
+      "confirm": "產生"
+    }
+  },
+  "importExport": {
+    "title": "匯入 / 匯出資料",
+    "import": "匯入",
+    "upload": "上傳匯出檔（JSON）",
+    "clear": "清除匯入",
+    "clearAriaLabel": "清除",
+    "importData": "匯入資料",
+    "notifications": {
+      "invalid": {
+        "title": "匯入時發生錯誤"
+      },
+      "settingsFailed": {
+        "title": "匯入設定失敗"
+      },
+      "settingsImported": {
+        "title": "已匯入設定"
+      }
+    },
+    "export": {
+      "button": "匯出資料",
+      "intro": "匯出檔提供 Zipline 資料與環境的完整快照，包含以下內容：",
+      "items": {
+        "users": "<b>使用者：</b> 帳號資訊，包括使用者名稱、選用密碼、頭像、角色、檢視設定，以及選用的 TOTP 密鑰。",
+        "passkeys": "<b>密碼金鑰：</b> 已註冊的 WebAuthn 密碼金鑰，包括建立日期、上次使用時間戳記，以及憑證註冊資料。",
+        "userQuotas": "<b>使用者配額：</b> 配額設定，例如最大位元組數、最大檔案數、最大 URL 數，以及配額類型。",
+        "oauthProviders": "<b>OAuth 提供者：</b> 已連結的 OAuth 帳號，包括提供者類型、權杖，以及 OAuth ID。",
+        "userTags": "<b>使用者標籤：</b> 使用者建立的標籤，包括名稱、顏色，以及相關聯的檔案 ID。",
+        "files": "<b>檔案：</b> 已上傳檔案的中繼資料，包括大小、類型、時間戳記、到期時間、檢視次數、密碼保護、擁有者，以及資料夾關聯。<i>（不包含實際檔案內容。）</i>",
+        "folders": "<b>資料夾：</b> 資料夾中繼資料，包括可見度設定、上傳權限、檔案清單，以及擁有權。",
+        "urls": "<b>URL：</b> 縮短網址的中繼資料，包括目的地、自訂代碼、檢視次數、密碼，以及使用者指派。",
+        "thumbnails": "<b>縮圖：</b> 縮圖路徑與相關聯的檔案 ID。<i>（不包含圖片資料。）</i>",
+        "invites": "<b>邀請：</b> 邀請碼、建立與到期日期，以及使用次數。",
+        "metrics": "<b>指標：</b> Zipline 內部儲存的系統與使用情況統計資料。"
+      },
+      "systemIntro": "此外，匯出內容還包含 <b>系統專屬資訊</b>：",
+      "systemItems": {
+        "cpuCount": "<b>CPU 數量：</b> 可用的處理器核心數。",
+        "hostname": "<b>主機名稱：</b> 主機系統的網路識別名稱。",
+        "architecture": "<b>架構：</b> 硬體架構 (例如 <code>x64</code>, <code>arm64</code>).",
+        "platform": "<b>平台：</b> 作業系統平台 (例如 <code>linux</code>, <code>darwin</code>).",
+        "osRelease": "<b>作業系統版本：</b> 作業系統或核心版本。",
+        "env": "<b>環境變數：</b> 匯出時的環境變數完整快照。",
+        "versions": "<b>版本：</b> Zipline 版本、Node 版本，以及匯出格式版本。"
+      },
+      "excludeMetrics": {
+        "label": "排除指標統計資料",
+        "description": "從匯出檔中排除系統與使用指標統計，這可縮小匯出檔案大小。"
+      },
+      "warning": {
+        "title": "警告",
+        "message": "此匯出檔包含大量敏感資料，包括使用者帳號、身分驗證憑證、環境變數與系統中繼資料。請妥善保管此檔案，切勿與不受信任的對象分享。"
+      },
+      "download": "下載匯出檔"
+    },
+    "v3": {
+      "title": "匯入 V3 資料",
+      "invalidMessage": "Zipline 無法驗證匯入資料。你確定這是有效的 Zipline v3 匯出檔嗎？如需錯誤詳細資訊，請查看瀏覽器主控台。",
+      "confirm": {
+        "message": "此程序不會覆蓋現有資料，而是會附加至現有資料。若發生衝突，匯入的資料將會被略過並記錄。若使用第 3 版匯出檔，整個匯入程序應在設定好 Zipline 後立即完成。"
+      },
+      "importing": {
+        "title": "正在匯入資料",
+        "message": "匯出檔將會上傳，可能需要一點時間。此程序會在背景執行並寫入記錄，因此你可以關閉此瀏覽器分頁。"
+      },
+      "failed": {
+        "title": "匯入資料失敗",
+        "message": "匯入資料時發生錯誤。請查看 Zipline 記錄以取得更多詳細資訊。"
+      },
+      "imported": {
+        "title": "已匯入資料",
+        "message": "資料已成功匯入；若有發生任何衝突，皆已記錄。",
+        "stats": {
+          "users": "<b>使用者：</b>{{count}}",
+          "folders": "<b>資料夾：</b>{{count}}",
+          "urls": "<b>短網址：</b>{{count}}",
+          "files": "<b>檔案：</b>{{count}}"
+        }
+      },
+      "noUsers": {
+        "title": "未匯入任何使用者",
+        "message": "未匯入任何使用者，可能是因為匯出檔中包含此 Zipline 實例中已存在的使用者名稱。請查看 Zipline 記錄以取得更多詳細資訊；檔案、資料夾與短網址也可能未一併匯入。"
+      },
+      "filesImported": {
+        "message": "已匯入 {{count}} 個檔案。由於此匯入不會複製檔案，你需要將檔案從原本儲存的實例移動至目前的 Zipline 實例。若使用目錄儲存空間，<code>import-dir</code> 指令碼可能會有所幫助；若使用 S3，則可在此實例使用同一個儲存貯體（bucket）。",
+        "important": {
+          "title": "重要",
+          "message": "匯入完成後，你應該刪除匯出檔或妥善安全地保存，因為其中包含密碼與 OAuth 權杖等敏感資訊。"
+        },
+        "settings": {
+          "title": "已匯入設定",
+          "message": "已套用匯入的設定，建議重新載入頁面以確保設定正確生效。"
+        },
+        "okay": "確定"
+      },
+      "importSettings": {
+        "description": "此選項允許你將實例中相容的設定匯入至此 v4 實例。"
+      },
+      "userChoose": {
+        "description": "此選項允許你將匯出檔中某位使用者的資料匯入至目前登入的使用者，即使兩者具有相同的使用者名稱。一般情況下，系統會略過匯入資料庫中已存在使用者名稱的使用者；但如果你剛建立實例並沿用了舊實例的使用者名稱，此選項可讓你將該使用者的資料合併至目前登入的帳號，而無需刪除或取代。<b>建議選擇具有超級管理員權限的使用者執行此操作。</b>"
+      }
+    },
+    "v4": {
+      "title": "匯入 V4 資料",
+      "invalidMessage": "Zipline 無法驗證匯入資料。你確定這是有效的 Zipline v4 匯出檔嗎？如需錯誤詳細資訊，請查看瀏覽器主控台。",
+      "settingsImportedMessage": "為確保所有設定生效，建議重新啟動 Zipline。",
+      "sameInstance": {
+        "title": "偵測到相同實例",
+        "modalBody": "偵測到你正在從與目前執行中實例相同的實例匯入資料。繼續匯入前，你必須同意此警告。",
+        "description": "偵測到你正在從與目前執行中實例相同的實例匯入資料。繼續此匯入可能導致資料衝突或覆蓋現有資料，繼續前請確保你了解相關影響。",
+        "agree": "我同意並了解相關影響。"
+      },
+      "confirm": {
+        "message": "此程序不會覆蓋現有資料，而是會附加至現有資料。若發生衝突，匯入的資料將會被略過並記錄。",
+        "label": "是的，匯入資料。"
+      },
+      "importing": {
+        "title": "正在匯入資料...",
+        "message": "匯出檔將會上傳，可能需要一點時間。匯入程序會在背景執行並寫入記錄，因此你可以視需要關閉此瀏覽器分頁。"
+      },
+      "failed": {
+        "title": "匯入資料失敗...",
+        "message": "匯入資料時發生錯誤。請查看記錄以取得更多詳細資訊。"
+      },
+      "completed": {
+        "title": "匯入完成。",
+        "message": "匯入已完成。為確保檔案能正常檢視，請確認你已正確設定資料來源以符合先前的實例。例如，若先前使用的是本機儲存空間，請確保設定為與先前相同的目錄（或相同的備份目錄）；若使用的是 S3，請確保使用同一個儲存貯體（bucket）。<br/> <br/>此外，建議重新啟動 Zipline 以確保所有設定完全生效。",
+        "stats": {
+          "users": "<b>使用者： </b>{{count}} 個已匯入。",
+          "oauthProviders": "<b>OAuth 提供者： </b>{{count}} 個已匯入。",
+          "quotas": "<b>配額： </b>{{count}} 個已匯入。",
+          "passkeys": "<b>密碼金鑰： </b>{{count}} 個已匯入。",
+          "folders": "<b>資料夾： </b>{{count}} 個已匯入。",
+          "files": "<b>檔案： </b>{{count}} 個已匯入。",
+          "tags": "<b>標籤： </b>{{count}} 個已匯入。",
+          "urls": "<b>URL： </b>{{count}} 個已匯入。",
+          "invites": "<b>邀請： </b>{{count}} 個已匯入。",
+          "metrics": "<b>指標： </b>{{count}} 個已匯入。"
+        }
+      },
+      "importSettings": {
+        "description": "將先前實例的所有設定匯入至此 v4 實例。<br/>匯入後，建議重新啟動 Zipline 以讓所有設定完全生效。",
+        "show": "顯示即將匯入的設定",
+        "hide": "隱藏即將匯入的設定"
+      },
+      "userChoose": {
+        "description": "此選項允許你將匯出檔中某位使用者的資料匯入至目前登入的使用者，即使兩者具有相同的使用者名稱。一般情況下，系統會略過匯入系統中已存在使用者名稱的使用者；<br/> <br/> <b>不過</b>，如果你剛建立實例並沿用了舊實例的使用者名稱，此選項可讓你將該使用者的資料合併至目前登入的帳號，而無需刪除或取代。<b>建議選擇具有超級管理員權限的使用者執行此操作。</b>"
+      }
+    },
+    "importSettings": {
+      "title": "要匯入設定嗎？",
+      "count": "匯入 {{count}} 項設定"
+    },
+    "userChoose": {
+      "title": "選擇要將資料匯入至目前使用者的來源使用者。",
+      "superAdministrator": "超級管理員",
+      "noMerge": {
+        "label": "不要合併資料",
+        "description": "如果你不想將任何使用者的資料合併至目前使用者，請選擇此選項。"
+      }
+    },
+    "details": {
+      "notice": "此資料不會傳送至伺服器，而是在瀏覽器中解析並顯示。只有在你點擊「匯入」按鈕時，資料才會傳送至伺服器。",
+      "unknown": "未知",
+      "version": {
+        "title": "版本詳細資訊",
+        "exportVersion": "匯出版本："
+      },
+      "request": {
+        "title": "要求詳細資訊",
+        "user": "使用者：",
+        "at": "時間：",
+        "showOs": "顯示作業系統詳細資訊",
+        "hideOs": "隱藏作業系統詳細資訊",
+        "showEnv": "顯示環境變數",
+        "hideEnv": "隱藏環境變數"
+      },
+      "table": {
+        "key": "鍵",
+        "value": "值"
+      },
+      "roles": {
+        "user": "使用者",
+        "admin": "管理員",
+        "superAdmin": "超級管理員"
+      },
+      "users": {
+        "title": "使用者",
+        "empty": "找不到任何使用者（怎麼會？）",
+        "columns": {
+          "id": "ID",
+          "username": "使用者名稱",
+          "password": "密碼",
+          "passwordQuestion": "需要密碼？",
+          "role": "角色",
+          "oauthProviders": "OAuth 提供者",
+          "quota": "配額",
+          "passkeys": "通行金鑰",
+          "admin": "管理員",
+          "superAdmin": "超級管理員",
+          "avatar": "頭像",
+          "oauth": "OAuth",
+          "totp": "雙重驗證 (TOTP)",
+          "files": "檔案"
+        }
+      },
+      "oauthProviders": {
+        "title": "使用者 OAuth 提供者",
+        "empty": "找不到使用者的 oauth 提供者",
+        "columns": {
+          "user": "使用者",
+          "provider": "提供者",
+          "oauthUsername": "OAuth 使用者名稱",
+          "oauthId": "OAuth ID"
+        }
+      },
+      "files": {
+        "title": "檔案",
+        "empty": "找不到任何檔案",
+        "columns": {
+          "name": "名稱",
+          "originalName": "原始名稱",
+          "type": "類型",
+          "createdAt": "建立時間",
+          "password": "密碼",
+          "size": "大小",
+          "owner": "擁有者",
+          "views": "瀏覽次數"
+        }
+      },
+      "tags": {
+        "title": "使用者標籤",
+        "empty": "找不到任何使用者標籤",
+        "columns": {
+          "user": "使用者",
+          "name": "名稱",
+          "files": "檔案"
+        }
+      },
+      "folders": {
+        "title": "資料夾",
+        "empty": "找不到任何資料夾",
+        "columns": {
+          "name": "名稱",
+          "owner": "擁有者",
+          "public": "公開",
+          "createdAt": "建立時間",
+          "files": "檔案"
+        }
+      },
+      "urls": {
+        "title": "網址",
+        "empty": "找不到任何網址",
+        "columns": {
+          "code": "代碼",
+          "owner": "擁有者",
+          "destination": "目標網址",
+          "vanity": "自訂短碼",
+          "password": "密碼",
+          "createdAt": "建立時間"
+        }
+      },
+      "invites": {
+        "title": "邀請",
+        "empty": "找不到任何邀請",
+        "columns": {
+          "code": "邀請碼",
+          "createdBy": "建立者",
+          "createdAt": "建立時間",
+          "uses": "使用次數"
+        }
+      },
+      "metrics": {
+        "title": "指標統計",
+        "totalEntries": "指標統計總筆數：",
+        "latestEntry": "最新指標統計紀錄："
+      },
+      "other": {
+        "title": "其他"
+      }
+    }
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "page": {
+    "title": "檔案",
+    "uploadTooltip": "上傳檔案",
+    "moreActions": "更多操作",
+    "menu": {
+      "manageTags": "管理標籤",
+      "viewPending": "檢視待處理檔案",
+      "tableOptions": "表格選項",
+      "searchById": "依 ID 搜尋"
+    }
+  },
+  "fields": {
+    "name": "名稱",
+    "originalName": "原始名稱",
+    "tags": "標籤",
+    "type": "類型",
+    "size": "大小",
+    "createdAt": "建立時間",
+    "favorite": "最愛",
+    "views": "檢視次數",
+    "anonymous": "匿名？"
+  },
+  "tableOptions": {
+    "title": "表格選項",
+    "description": "選取並拖曳下方欄位，以設定它們在檔案表格檢視中的顯示、隱藏與排列順序。",
+    "reset": "重設為預設值"
+  },
+  "pending": {
+    "title": "待處理檔案",
+    "count_other": "{{count}} 個檔案",
+    "clearCompleted": "清除已完成項目",
+    "chunks": "{{complete}}/{{total}} 個分塊",
+    "clearEntry": "清除項目",
+    "clearEntryLabel": "清除 {{name}}",
+    "empty": "沒有待處理的檔案",
+    "status": {
+      "pending": "等待中",
+      "processing": "處理中",
+      "complete": "已完成",
+      "failed": "失敗"
+    },
+    "notifications": {
+      "clearedOne": "已清除待處理檔案！",
+      "clearedCompleted": "已清除已完成的檔案！",
+      "clearOneFailed": "清除待處理檔案失敗：{{error}}",
+      "clearCompletedFailed": "清除已完成檔案失敗：{{error}}",
+      "unknownError": "未知錯誤"
+    }
+  },
+  "bulk": {
+    "delete": {
+      "title_other": "確定要刪除 {{count}} 個檔案嗎？",
+      "message_other": "您即將刪除 {{count}} 個檔案，此操作無法復原。",
+      "loadingTitle": "正在刪除檔案",
+      "loadingMessage_other": "正在刪除 {{count}} 個檔案",
+      "errorTitle": "刪除檔案時發生錯誤",
+      "successTitle": "已刪除檔案",
+      "successMessage_other": "已刪除 {{count}} 個檔案"
+    },
+    "favorite": {
+      "title_other": "確定要將 {{count}} 個檔案加入最愛嗎？",
+      "message_other": "您即將將 {{count}} 個檔案加入最愛。",
+      "confirm": "加入最愛",
+      "loadingTitle": "正在加入最愛",
+      "loadingMessage_other": "正在將 {{count}} 個檔案加入最愛",
+      "successTitle": "已加入最愛",
+      "successMessage_other": "已將 {{count}} 個檔案加入最愛"
+    },
+    "unfavorite": {
+      "title_other": "確定要將 {{count}} 個檔案移除最愛嗎？",
+      "message_other": "您即將將 {{count}} 個檔案從最愛中移除。",
+      "confirm": "移除最愛",
+      "loadingTitle": "正在移除最愛",
+      "loadingMessage_other": "正在將 {{count}} 個檔案從最愛中移除",
+      "successTitle": "已移除最愛",
+      "successMessage_other": "已將 {{count}} 個檔案從最愛中移除"
+    },
+    "modifyErrorTitle": "修改檔案時發生錯誤",
+    "copyLinks": {
+      "title": "已複製連結至剪貼簿",
+      "message_other": "已複製 {{count}} 個連結至剪貼簿"
+    }
+  },
+  "tags": {
+    "title": "標籤",
+    "fileCount_other": "{{count}} 個檔案",
+    "edit": "編輯標籤",
+    "delete": "刪除標籤",
+    "empty": "目前沒有標籤。點擊加號圖示以建立標籤。",
+    "form": {
+      "name": {
+        "label": "名稱",
+        "placeholder": "輸入標籤名稱...",
+        "required": "必須填寫名稱"
+      },
+      "color": {
+        "label": "顏色",
+        "fromName": "根據名稱自動選擇顏色",
+        "invalid": "顏色代碼必須以 # 開頭"
+      }
+    },
+    "create": {
+      "title": "建立新標籤",
+      "submit": "建立標籤"
+    },
+    "editModal": {
+      "title": "編輯標籤",
+      "submit": "儲存變更"
+    },
+    "notifications": {
+      "createFailed": "建立標籤失敗",
+      "created": "已建立標籤",
+      "createdMessage": "已建立標籤 {{name}}",
+      "editFailed": "編輯標籤失敗",
+      "edited": "已編輯標籤",
+      "editedMessage": "已編輯標籤 {{name}}",
+      "deleteFailed": "刪除標籤失敗：{{error}}",
+      "deleted": "已刪除標籤",
+      "deletedMessage": "已刪除標籤 {{name}}"
+    }
+  },
+  "views": {
+    "favoriteFiles": "最愛檔案",
+    "noFiles": "找不到檔案",
+    "uploadFile": "上傳檔案",
+    "pagination": "第 {{from}} - {{to}} 筆／共 {{total}} 個檔案"
+  },
+  "table": {
+    "columns": {
+      "name": "名稱",
+      "originalName": "原始名稱",
+      "tags": "標籤",
+      "type": "類型",
+      "size": "大小",
+      "createdAt": "建立時間",
+      "favorite": "最愛？",
+      "views": "檢視次數",
+      "id": "Id",
+      "anonymous": "匿名？",
+      "actions": "操作"
+    },
+    "search": {
+      "name": "依名稱搜尋",
+      "originalName": "依原始名稱搜尋",
+      "type": "依類型搜尋"
+    },
+    "searchById": "依 ID 搜尋",
+    "tagsPlaceholder": "選擇一個或多個標籤",
+    "selection": {
+      "summary_other": "跨頁切換時仍會保留選取狀態。目前已選取 <b>{{count}}</b> 個檔案。",
+      "delete": "刪除檔案",
+      "favorite": "加入最愛",
+      "unfavorite": "移除最愛",
+      "copyLinks": "複製檔案連結",
+      "addToFolder": "新增至資料夾...",
+      "clear": "清除選取"
+    },
+    "noRecords": "沒有檔案",
+    "recordsPerPage": "每頁顯示筆數",
+    "actions": {
+      "details": "詳細資訊",
+      "view": "在新分頁檢視檔案",
+      "copy": "複製檔案連結至剪貼簿",
+      "download": "下載檔案",
+      "delete": "刪除檔案"
+    }
+  }
+}
