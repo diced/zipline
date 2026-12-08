@@ -34,6 +34,7 @@
     "makePublic": "Make Public",
     "disallowUploads": "Disallow anonymous uploads",
     "allowUploads": "Allow anonymous uploads",
+    "createFileRequest": "Create file request",
     "editName": "Edit Name",
     "copyUrl": "Copy URL"
   },

@@ -44,6 +44,9 @@ const publicConfigSchema = z.object({
     maxExpiration: z.string().nullable().optional(),
     extensionlessUrls: z.boolean().optional(),
   }),
+  fileRequests: z.object({
+    route: z.string(),
+  }),
   chunks: configSchema.shape.chunks,
   firstSetup: z.boolean(),
   domains: z.array(z.string()).optional(),
@@ -95,6 +98,9 @@ export default typedPlugin(
             defaultFormat: config.files.defaultFormat,
             maxExpiration: config.files.maxExpiration,
             extensionlessUrls: config.files.extensionlessUrls,
+          },
+          fileRequests: {
+            route: config.fileRequests.route,
           },
           chunks: config.chunks,
           firstSetup: zipline.firstSetup,

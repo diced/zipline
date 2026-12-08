@@ -43,7 +43,12 @@ export function parseUserToken(
 export async function userMiddleware(req: FastifyRequest, res: FastifyReply) {
   const path = req.url.toLowerCase().split('?')[0];
   const upload = ['/api/upload', '/api/upload/partial'].includes(path);
-  const leanUpload = upload && !config.discord?.onUpload && !config.httpWebhook.onUpload;
+  const leanUpload =
+    upload &&
+    !config.discord?.onUpload &&
+    !config.discord?.onFileRequest &&
+    !config.httpWebhook.onUpload &&
+    !config.httpWebhook.onFileRequest;
 
   const anonFolderUpload =
     req.headers['x-zipline-folder'] &&
@@ -51,6 +56,9 @@ export async function userMiddleware(req: FastifyRequest, res: FastifyReply) {
     !req.headers.authorization &&
     !req.cookies['zipline_session'];
   if (anonFolderUpload) return;
+
+  const anonFileRequestUpload = req.headers['x-zipline-file-request'] && upload && !req.headers.authorization;
+  if (anonFileRequestUpload) return;
 
   const authorization = req.headers.authorization;
 

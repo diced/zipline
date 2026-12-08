@@ -6,6 +6,7 @@ import { useClipboard } from '@mantine/hooks';
 import {
   IconCopy,
   IconDots,
+  IconFileArrowRight,
   IconFileZip,
   IconFolder,
   IconFolderOpen,
@@ -13,15 +14,14 @@ import {
   IconLock,
   IconLockOpen,
   IconPencil,
-  IconShare,
-  IconShareOff,
   IconTrashFilled,
 } from '@tabler/icons-react';
 import { DataTable, DataTableSortStatus } from 'mantine-datatable';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import useSWR from 'swr';
-import { copyFolderUrl, editFolderUploads, editFolderVisibility } from '../actions';
+import { copyFolderUrl, editFolderVisibility } from '../actions';
 import DeleteFolderModal from '../modals/DeleteFolderModal';
 import EditFolderNameModal from '../modals/EditFolderNameModal';
 import MoveFolderModal from '../modals/MoveFolderModal';
@@ -46,10 +46,11 @@ function FolderDotsMenu({
   setEditNameOpen: (folder: Folder) => void;
 }) {
   const { t } = useTranslation(['folders', 'common']);
+  const navigate = useNavigate();
   const [opened, setOpened] = useState(false);
 
   return (
-    <Menu shadow='md' width={200} opened={opened} onChange={setOpened}>
+    <Menu withinPortal shadow='md' width={200} opened={opened} onChange={setOpened}>
       <Menu.Target>
         <Tooltip label={t('menu.moreActions')}>
           <ActionIcon onClick={withoutPropagation(() => setOpened((o) => !o))}>
@@ -89,10 +90,13 @@ function FolderDotsMenu({
           {folder.public ? t('menu.makePrivate') : t('menu.makePublic')}
         </Menu.Item>
         <Menu.Item
-          leftSection={folder.public ? <IconShareOff size='1rem' /> : <IconShare size='1rem' />}
-          onClick={withoutPropagation(() => editFolderUploads(folder, !folder.allowUploads))}
+          leftSection={<IconFileArrowRight size='1rem' />}
+          onClick={withoutPropagation(() => {
+            setOpened(false);
+            navigate(`/dashboard/requests?folder=${folder.id}`);
+          })}
         >
-          {folder.allowUploads ? t('menu.disallowUploads') : t('menu.allowUploads')}
+          {t('menu.createFileRequest')}
         </Menu.Item>
         <Menu.Item
           leftSection={<IconPencil size='1rem' />}
@@ -199,12 +203,6 @@ export default function FolderTableView({
               title: t('table.columns.public'),
               sortable: true,
               render: (folder) => <Checkbox checked={folder.public} readOnly />,
-            },
-            {
-              accessor: 'allowUploads',
-              title: t('table.columns.uploads'),
-              sortable: true,
-              render: (folder) => <Checkbox checked={folder.allowUploads} readOnly />,
             },
             {
               accessor: 'createdAt',

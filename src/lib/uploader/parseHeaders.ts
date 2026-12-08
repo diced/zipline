@@ -28,6 +28,10 @@ export type UploadHeaders = {
   'x-zipline-discord-component-embed'?: string;
 
   'x-zipline-folder'?: string;
+  'x-zipline-file-request'?: string;
+  'x-zipline-file-request-token'?: string;
+  'x-zipline-uploader-name'?: string;
+  'x-zipline-uploader-note'?: string;
 
   'x-zipline-filename'?: string;
   'x-zipline-domain'?: string;
@@ -66,6 +70,7 @@ export type UploadOptions = {
   };
 
   folder?: string;
+  fileRequest?: { id: string; token?: string; uploaderName?: string; uploaderNote?: string };
 
   // partials
   partial?: {
@@ -277,6 +282,37 @@ export function parseHeaders(headers: UploadHeaders, fileConfig: Config['files']
 
   const folder = headers['x-zipline-folder'];
   if (folder) response.folder = folder;
+
+  const fileRequest = headers['x-zipline-file-request'];
+  if (fileRequest) {
+    let uploaderName: string | undefined;
+    if (headers['x-zipline-uploader-name']) {
+      try {
+        const trimmed = decodeURIComponent(headers['x-zipline-uploader-name']).trim();
+        if (trimmed) uploaderName = trimmed.slice(0, 120);
+      } catch {
+        throwHeaderError('x-zipline-uploader-name', 'Invalid URL-encoded uploader name');
+      }
+    }
+
+    let uploaderNote: string | undefined;
+    if (headers['x-zipline-uploader-note']) {
+      try {
+        const trimmed = decodeURIComponent(headers['x-zipline-uploader-note']).trim();
+        if (trimmed) uploaderNote = trimmed.slice(0, 500);
+      } catch {
+        throwHeaderError('x-zipline-uploader-note', 'Invalid URL-encoded uploader note');
+      }
+    }
+
+    response.fileRequest = {
+      id: fileRequest,
+      token: headers['x-zipline-file-request-token'],
+      ...(uploaderName ? { uploaderName } : {}),
+      ...(uploaderNote ? { uploaderNote } : {}),
+    };
+    response.folder = undefined;
+  }
 
   response.overrides = {};
 

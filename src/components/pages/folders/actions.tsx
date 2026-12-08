@@ -44,36 +44,6 @@ export async function editFolderVisibility(folder: Folder, isPublic: boolean) {
   mutateFolder();
 }
 
-export async function editFolderUploads(folder: Folder, allowUploads: boolean) {
-  const { data, error } = await fetchApi<Response['/api/user/folders/[id]']>(
-    `/api/user/folders/${folder.id}`,
-    'PATCH',
-    {
-      allowUploads,
-    },
-  );
-
-  if (error) {
-    notifications.show({
-      title: i18n.t('folders:notifications.uploadsFailed'),
-      message: error.error,
-      color: 'red',
-      icon: <IconFolderOff size='1rem' />,
-    });
-  } else {
-    notifications.show({
-      title: i18n.t('folders:notifications.uploadsEdited'),
-      message: allowUploads
-        ? i18n.t('folders:notifications.uploadsAllowed', { name: data?.name })
-        : i18n.t('folders:notifications.uploadsDisallowed', { name: data?.name }),
-      color: 'green',
-      icon: <IconCheck size='1rem' />,
-    });
-  }
-
-  mutateFolder();
-}
-
 export async function mutateFolder(folderId?: string) {
   if (folderId) return mutate(`/api/user/folders/${folderId}`);
 

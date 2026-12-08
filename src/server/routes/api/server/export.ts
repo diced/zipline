@@ -1,6 +1,16 @@
 import { ApiError } from '@/lib/api/errors';
 import { db } from '@/lib/db';
-import { files, folders, invites, metrics, thumbnails, urls, users, zipline } from '@/lib/db/schema';
+import {
+  fileRequests,
+  files,
+  folders,
+  invites,
+  metrics,
+  thumbnails,
+  urls,
+  users,
+  zipline,
+} from '@/lib/db/schema';
 import { Export4, export4Schema } from '@/lib/import/version4/validateExport';
 import { log } from '@/lib/logger';
 import { administratorMiddleware } from '@/server/middleware/administrator';
@@ -198,7 +208,6 @@ export default typedPlugin(
               id: folder.id,
               name: folder.name,
               public: folder.public,
-              allowUploads: folder.allowUploads,
               userId: folder.userId,
               files: folder.files.map((file) => file.id),
               parentId: folder.parentId,
@@ -258,10 +267,37 @@ export default typedPlugin(
             password: file.password,
             discordPreviewMode: file.discordPreviewMode,
             discordComponentEmbed: file.discordComponentEmbed,
+            uploaderName: file.uploaderName,
+            uploaderNote: file.uploaderNote,
+            fileRequestId: file.fileRequestId,
             userId: file.userId,
             folderId: file.folderId,
           });
         }
+
+        const fileRequestRows = await db.select().from(fileRequests);
+        export4.data.fileRequests = fileRequestRows.map((request) => ({
+          createdAt: request.createdAt.toISOString(),
+          id: request.id,
+          name: request.name,
+          vanity: request.vanity,
+          description: request.description,
+          enabled: request.enabled,
+          showReceivedFiles: request.showReceivedFiles,
+          allowUploaderInfo: request.allowUploaderInfo,
+          allowUploadOptions: request.allowUploadOptions,
+          discordPreviewMode: request.discordPreviewMode,
+          discordComponentEmbed: request.discordComponentEmbed,
+          password: request.password,
+          expiresAt: request.expiresAt ? request.expiresAt.toISOString() : null,
+          maxFiles: request.maxFiles,
+          maxBytes: request.maxBytes,
+          closeAtBytes: request.closeAtBytes,
+          allowedTypes: request.allowedTypes,
+          tagIds: request.tagIds,
+          folderId: request.folderId,
+          userId: request.userId,
+        }));
 
         const thumbnailRows = await db.select().from(thumbnails);
 

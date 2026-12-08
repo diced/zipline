@@ -6,13 +6,11 @@ import { FolderBreadcrumb } from '@/lib/folderHierarchy';
 import { SEPARATOR, useTitle } from '@/lib/client/hooks/useTitle';
 import { useViewStore } from '@/lib/client/store/view';
 import {
-  Alert,
   Anchor,
   Box,
   Breadcrumbs,
   Button,
   Collapse,
-  CopyButton,
   Divider,
   Group,
   Modal,
@@ -25,7 +23,7 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
-import { IconFolderPlus, IconHome, IconPlus, IconShare } from '@tabler/icons-react';
+import { IconFolderPlus, IconHome, IconPlus } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -214,27 +212,6 @@ export default function DashboardFolders() {
       {currentFolderId && currentFolder && (
         <Box>
           <Divider mx='-xs' my='xs' />
-          {currentFolder?.allowUploads && (
-            <Alert
-              icon={<IconShare size='1rem' />}
-              variant='outline'
-              mb='sm'
-              styles={{ message: { marginTop: 0 } }}
-            >
-              {t('uploadsAlert.message')}
-              <br />
-              <Anchor href={`/folder/${currentFolder.id}/upload`} target='_blank'>
-                {`${window?.location?.origin ?? ''}/folder/${currentFolder.id}/upload`}
-              </Anchor>
-              <CopyButton value={`${window?.location?.origin ?? ''}/folder/${currentFolder.id}/upload`}>
-                {({ copied, copy }) => (
-                  <Button mx='sm' size='compact-xs' color={copied ? 'teal' : 'blue'} onClick={copy}>
-                    {copied ? t('uploadsAlert.copied') : t('uploadsAlert.copy')}
-                  </Button>
-                )}
-              </CopyButton>
-            </Alert>
-          )}
           <Text
             mt='sm'
             c='dimmed'

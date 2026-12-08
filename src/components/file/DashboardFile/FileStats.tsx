@@ -5,9 +5,11 @@ import {
   IconDeviceSdCard,
   IconEyeFilled,
   IconFileInfo,
+  IconNote,
   IconRefresh,
   IconTextRecognition,
   IconUpload,
+  IconUser,
   IconUserQuestion,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +49,12 @@ export default function FileStats({ file, reduce }: { file: File; reduce?: boole
       )}
       {file.anonymous && (
         <FileStat Icon={IconUserQuestion} title={t('stats.anonymous')} value={t('common:actions.yes')} />
+      )}
+      {file.uploaderName && (
+        <FileStat Icon={IconUser} title={t('stats.uploaderName')} value={file.uploaderName} />
+      )}
+      {file.uploaderNote && (
+        <FileStat Icon={IconNote} title={t('stats.uploaderNote')} value={file.uploaderNote} />
       )}
     </>
   );

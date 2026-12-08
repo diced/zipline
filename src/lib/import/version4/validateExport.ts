@@ -3,6 +3,7 @@ import type { Zipline } from '@/lib/db/schema';
 import {
   discordComponentEmbedSchema,
   discordFilePreviewModeSchema,
+  discordFileRequestPreviewModeSchema,
   discordUrlPreviewModeSchema,
 } from '@/lib/discord';
 import { z } from 'zod';
@@ -139,7 +140,7 @@ export const export4Schema = z.object({
         createdAt: z.string().refine((date) => !isNaN(Date.parse(date)), 'Invalid date'),
         name: z.string(),
         public: z.boolean(),
-        allowUploads: z.boolean(),
+        allowUploads: z.boolean().optional(),
         files: z.array(z.string()),
         userId: z.string(),
         parentId: z.string().nullish(),
@@ -179,10 +180,42 @@ export const export4Schema = z.object({
         password: z.string().nullish(),
         discordPreviewMode: discordFilePreviewModeSchema.nullish(),
         discordComponentEmbed: discordComponentEmbedSchema.nullish(),
+        uploaderName: z.string().nullish(),
+        uploaderNote: z.string().nullish(),
+        fileRequestId: z.string().nullish(),
         userId: z.string().nullable(),
         folderId: z.string().nullish(),
       }),
     ),
+    fileRequests: z
+      .array(
+        z.object({
+          id: z.string(),
+          createdAt: z.string().refine((date) => !isNaN(Date.parse(date)), 'Invalid date'),
+          name: z.string(),
+          vanity: z.string().nullish(),
+          description: z.string().nullish(),
+          enabled: z.boolean(),
+          showReceivedFiles: z.boolean().optional(),
+          allowUploaderInfo: z.boolean().optional(),
+          allowUploadOptions: z.boolean().optional(),
+          discordPreviewMode: discordFileRequestPreviewModeSchema.optional(),
+          discordComponentEmbed: discordComponentEmbedSchema.nullish(),
+          password: z.string().nullish(),
+          expiresAt: z
+            .string()
+            .nullish()
+            .refine((date) => (date ? !isNaN(Date.parse(date)) : true), 'Invalid date'),
+          maxFiles: z.number().nullish(),
+          maxBytes: z.number().nullish(),
+          closeAtBytes: z.number().nullish(),
+          allowedTypes: z.array(z.string()).optional(),
+          tagIds: z.array(z.string()).optional(),
+          folderId: z.string().nullish(),
+          userId: z.string(),
+        }),
+      )
+      .optional(),
     thumbnails: z.array(
       z.object({
         id: z.string(),
