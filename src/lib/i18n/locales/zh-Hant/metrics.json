@@ -1,0 +1,59 @@
+{
+  "title": "指標統計",
+  "range": {
+    "change": "變更日期範圍",
+    "modalTitle": "變更範圍",
+    "fromTo": "{{from}} 至 {{to}}",
+    "presets": {
+      "lastTwoDays": "過去 2 天",
+      "last7Days": "過去 7 天",
+      "thisMonth": "本月",
+      "lastMonth": "上個月",
+      "thisYear": "今年",
+      "lastYear": "去年"
+    }
+  },
+  "allTime": {
+    "label": "全部時間",
+    "show": "顯示全部時間",
+    "slowWarning": "這可能需要比平常更長的時間載入。",
+    "viewing": "你目前正在檢視所有時間的統計資料。"
+  },
+  "loadFailed": "無法載入此時間範圍的統計資料，指定的時間範圍內可能沒有可用資料。:(",
+  "cards": {
+    "files": "檔案",
+    "urls": "短網址",
+    "storageUsed": "已使用儲存空間",
+    "users": "使用者",
+    "fileViews": "檔案瀏覽次數",
+    "urlViews": "短網址瀏覽次數"
+  },
+  "tables": {
+    "columns": {
+      "user": "使用者",
+      "files": "檔案",
+      "storageUsed": "已使用儲存空間",
+      "views": "瀏覽次數",
+      "urls": "短網址",
+      "type": "類型"
+    },
+    "unknownUser": "[未知]"
+  },
+  "graphs": {
+    "count": {
+      "title": "數量"
+    },
+    "views": {
+      "title": "瀏覽次數",
+      "value_other": "{{count}} 次瀏覽"
+    },
+    "storage": {
+      "title": "已使用儲存空間"
+    },
+    "series": {
+      "files": "檔案",
+      "urls": "短網址",
+      "storageUsed": "已使用儲存空間"
+    }
+  }
+}

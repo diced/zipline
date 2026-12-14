@@ -1,0 +1,75 @@
+{
+  "title": "邀請",
+  "create": {
+    "title": "建立邀請",
+    "expiresAt": {
+      "label": "到期時間",
+      "description": "選擇此邀請的到期時間，若希望邀請永不過期，請選擇「永不過期」。",
+      "placeholder": "選擇到期時間..."
+    },
+    "maxUses": {
+      "label": "最大使用次數",
+      "description": "設定此邀請的最大使用次數，留空則不限制使用次數。",
+      "placeholder": "輸入數字..."
+    }
+  },
+  "expirations": {
+    "never": "永不過期",
+    "minutes30": "30 分鐘",
+    "hour1": "1 小時",
+    "hours6": "6 小時",
+    "hours12": "12 小時",
+    "day1": "1 天",
+    "days3": "3 天",
+    "days5": "5 天",
+    "days7": "7 天"
+  },
+  "notifications": {
+    "created": {
+      "title": "已建立邀請",
+      "message": "已建立邀請碼 {{code}}。"
+    },
+    "deleteFailed": {
+      "title": "刪除邀請失敗"
+    },
+    "deleted": {
+      "title": "已刪除邀請",
+      "message": "已刪除邀請碼 {{code}}。"
+    }
+  },
+  "delete": {
+    "message": "你確定要刪除邀請碼 {{code}} 嗎？此操作無法復原。",
+    "confirm": "刪除 {{code}}"
+  },
+  "card": {
+    "copyUrl": "複製網址",
+    "showQrCode": "顯示 QR Code",
+    "createdBy": "建立者：",
+    "created": "建立時間：",
+    "expires": "到期時間：",
+    "maxUses": "最大使用次數：",
+    "uses": "已使用次數：",
+    "unlimited": "無限制"
+  },
+  "empty": {
+    "title": "找不到任何邀請",
+    "description": "建立邀請後即可在此查看。"
+  },
+  "table": {
+    "columns": {
+      "code": "邀請碼",
+      "createdBy": "建立者",
+      "created": "建立時間",
+      "updatedAt": "最後更新時間",
+      "expires": "到期時間",
+      "maxUses": "最大使用次數",
+      "uses": "已使用次數",
+      "actions": "操作"
+    },
+    "never": "永不過期",
+    "unlimited": "無限制",
+    "copyLink": "複製邀請連結",
+    "showQrCode": "顯示 QR Code",
+    "delete": "刪除邀請"
+  }
+}
