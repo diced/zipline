@@ -85,3 +85,12 @@ test('filenames containing template syntax remain literal data', () => {
 
   assert.equal(parseString('{file.name}', input), '{user.username}.png');
 });
+
+test('templates resolve file request metadata', () => {
+  const input: ParseValue = {
+    ...values(),
+    fileRequest: { id: 'req_1', name: 'Client Assets', route: '/request', vanity: 'client' },
+  };
+
+  assert.equal(parseString('{fileRequest.name} ({fileRequest.vanity})', input), 'Client Assets (client)');
+});

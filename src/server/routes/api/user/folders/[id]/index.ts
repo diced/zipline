@@ -112,11 +112,10 @@ export default typedPlugin(
       PATH,
       {
         schema: {
-          description: "Update a folder's visibility, name, upload permissions, or parent.",
+          description: "Update a folder's visibility, name, or parent.",
           body: z.object({
             isPublic: z.boolean().optional(),
             name: zStringTrimmed.optional(),
-            allowUploads: z.boolean().optional(),
             parentId: z.string().nullish(),
           }),
           params: paramsSchema,
@@ -129,7 +128,7 @@ export default typedPlugin(
       },
       async (req, res) => {
         const { id: folderId } = req.params;
-        const { isPublic, name, allowUploads, parentId } = req.body;
+        const { isPublic, name, parentId } = req.body;
 
         if (parentId !== undefined) {
           if (parentId === folderId) throw new ApiError(1015);
@@ -145,7 +144,6 @@ export default typedPlugin(
         const nFolder = await updateFolder(folderId, {
           ...(isPublic !== undefined && { public: isPublic }),
           ...(name && { name }),
-          ...(allowUploads !== undefined && { allowUploads }),
           ...(parentId !== undefined && { parentId }),
         });
         if (!nFolder) throw new ApiError(4001);
@@ -154,7 +152,6 @@ export default typedPlugin(
           folder: nFolder.id,
           isPublic,
           name,
-          allowUploads,
           parentId,
         });
 

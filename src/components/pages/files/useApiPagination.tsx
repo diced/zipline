@@ -21,6 +21,7 @@ type ApiPaginationOptions = {
   order?: 'asc' | 'desc';
   id?: string;
   folderId?: string;
+  fileRequestId?: string;
   search?: {
     field?: string;
     query: string;
@@ -49,6 +50,7 @@ const fetcher = async <T,>(
     searchParams.append('searchQuery', options.search.query);
   }
   if (options.folderId) searchParams.append('folder', options.folderId);
+  if (options.fileRequestId) searchParams.append('fileRequest', options.fileRequestId);
 
   const res = await fetch(`${route}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`);
 
@@ -62,13 +64,13 @@ const fetcher = async <T,>(
 };
 
 export function useApiPagination<T = Response['/api/user/files']>(
-  options: ApiPaginationOptions = {
+  options: ApiPaginationOptions | null = {
     page: 1,
   },
   swrConfig?: Parameters<typeof useSWR<T>>[2],
 ) {
   const { data, error, isLoading, mutate } = useSWR<T>(
-    { key: options.route ?? '/api/user/files', options },
+    options ? { key: options.route ?? '/api/user/files', options } : null,
     {
       fetcher: (k) => fetcher<T>(k),
       ...swrConfig,

@@ -5,6 +5,7 @@ import { useClipboard } from '@mantine/hooks';
 import {
   IconCopy,
   IconDots,
+  IconFileArrowRight,
   IconFileZip,
   IconFolder,
   IconFolderOpen,
@@ -12,13 +13,12 @@ import {
   IconLock,
   IconLockOpen,
   IconPencil,
-  IconShare,
-  IconShareOff,
   IconTrashFilled,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { copyFolderUrl, editFolderUploads, editFolderVisibility } from './actions';
+import { useNavigate } from 'react-router-dom';
+import { copyFolderUrl, editFolderVisibility } from './actions';
 import DeleteFolderModal from './modals/DeleteFolderModal';
 import EditFolderNameModal from './modals/EditFolderNameModal';
 import MoveFolderModal from './modals/MoveFolderModal';
@@ -34,6 +34,7 @@ export default function FolderCard({
 }) {
   const { t } = useTranslation(['folders', 'common']);
   const clipboard = useClipboard();
+  const navigate = useNavigate();
 
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -106,10 +107,10 @@ export default function FolderCard({
                   {folder.public ? t('menu.makePrivate') : t('menu.makePublic')}
                 </Menu.Item>
                 <Menu.Item
-                  leftSection={folder.public ? <IconShareOff size='1rem' /> : <IconShare size='1rem' />}
-                  onClick={withoutPropagation(() => editFolderUploads(folder, !folder.allowUploads))}
+                  leftSection={<IconFileArrowRight size='1rem' />}
+                  onClick={withoutPropagation(() => navigate(`/dashboard/requests?folder=${folder.id}`))}
                 >
-                  {folder.allowUploads ? t('menu.disallowUploads') : t('menu.allowUploads')}
+                  {t('menu.createFileRequest')}
                 </Menu.Item>
                 <Menu.Item
                   leftSection={<IconPencil size='1rem' />}

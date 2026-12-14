@@ -22,10 +22,15 @@ import { useTranslation } from 'react-i18next';
 import useSWR, { mutate } from 'swr';
 import { mutateFiles } from '../actions';
 
-export function useFileTags(file: File | null | undefined, open: boolean, user?: string) {
+export function useFileTags(
+  file: File | null | undefined,
+  open: boolean,
+  user?: string,
+  enabled: boolean = true,
+) {
   const { t } = useTranslation('file');
   const { data: tags } = useSWR<Extract<Response['/api/user/tags'], Tag[]>>(
-    user ? `/api/users/${user}/tags` : '/api/user/tags',
+    enabled ? (user ? `/api/users/${user}/tags` : '/api/user/tags') : null,
   );
 
   const tagsCombobox = useCombobox();

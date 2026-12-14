@@ -26,6 +26,7 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
     initialValues: {
       httpWebhookOnUpload: data.settings.httpWebhookOnUpload,
       httpWebhookOnShorten: data.settings.httpWebhookOnShorten,
+      httpWebhookOnFileRequest: data.settings.httpWebhookOnFileRequest,
     },
     enhanceGetInputProps: (payload) => ({
       disabled: data.tampered.includes(payload.field) || false,
@@ -61,6 +62,13 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
           description={t('httpWebhook.onShorten.description')}
           placeholder='https://example.com/shorten'
           {...form.getInputProps('httpWebhookOnShorten')}
+        />
+
+        <TextInput
+          label={t('httpWebhook.onFileRequest.label')}
+          description={t('httpWebhook.onFileRequest.description')}
+          placeholder='https://example.com/file-request'
+          {...form.getInputProps('httpWebhookOnFileRequest')}
         />
       </Stack>
 

@@ -26,6 +26,7 @@ const { password: _password, userId: _userId, ...partialFileColumns } = getColum
 type PartialCache = {
   length: number;
   folder: string | undefined;
+  fileRequestId: string | undefined;
   prefix: string;
   directory: string;
   actorKey: string;
@@ -39,14 +40,21 @@ type PartialCache = {
 const partialsCache = new Map<string, PartialCache>();
 const claimedPartials = new WeakMap<FastifyRequest, { identifier: string; cache: PartialCache }>();
 
-function partialActorKey(req: FastifyRequest, folder: string | undefined) {
-  return req.user ? `user:${req.user.id}` : `anonymous:${folder ?? 'unknown'}:${req.ip}`;
+function partialActorKey(
+  req: FastifyRequest,
+  folder: string | undefined,
+  fileRequestId?: string | undefined,
+) {
+  if (req.user) return `user:${req.user.id}`;
+  if (fileRequestId) return `anonymous:file-request:${fileRequestId}:${req.ip}`;
+  return `anonymous:${folder ?? 'unknown'}:${req.ip}`;
 }
 
 export function claimPartial(req: FastifyRequest): boolean {
   const token = req.headers['x-zipline-p-token'] as string;
   const range = req.headers['content-range'] as string;
-  const folder = req.headers['x-zipline-folder'] as string;
+  const fileRequestId = req.headers['x-zipline-file-request'] as string | undefined;
+  const folder = fileRequestId ? undefined : (req.headers['x-zipline-folder'] as string | undefined);
 
   if (!token || !range) return false;
 
@@ -58,8 +66,9 @@ export function claimPartial(req: FastifyRequest): boolean {
     !cache ||
     cache.finalized ||
     cache.token !== token ||
-    cache.actorKey !== partialActorKey(req, folder) ||
-    cache.folder !== folder
+    cache.actorKey !== partialActorKey(req, folder, fileRequestId) ||
+    cache.folder !== folder ||
+    cache.fileRequestId !== fileRequestId
   )
     return false;
 
@@ -147,14 +156,17 @@ export function createPartial(
   folder: string | undefined,
   quotaUserId: string | null,
   total: number,
+  fileRequestId?: string,
 ) {
-  const actorKey = partialActorKey(req, folder);
+  const effectiveFolder = fileRequestId ? undefined : folder;
+  const actorKey = partialActorKey(req, effectiveFolder, fileRequestId);
   if (activePartials(actorKey) >= MAX_PARTIALS) throw new ApiError(1003, 'Too many active partial uploads');
 
   const identifier = randomCharacters(8);
   const cache: PartialCache = {
     length: 0,
-    folder,
+    folder: effectiveFolder,
+    fileRequestId,
     prefix: `zipline_partial_${identifier}_`,
     directory: config.core.tempDirectory,
     actorKey,
@@ -182,6 +194,19 @@ export function quotaReservations(quotaUserId: string) {
   let count = 0;
   for (const partial of partialsCache.values()) {
     if (partial.quotaUserId !== quotaUserId || partial.finalized) continue;
+
+    size += partial.total;
+    count++;
+  }
+
+  return { size, files: count };
+}
+
+export function fileRequestReservations(fileRequestId: string) {
+  let size = 0;
+  let count = 0;
+  for (const partial of partialsCache.values()) {
+    if (partial.fileRequestId !== fileRequestId || partial.finalized) continue;
 
     size += partial.total;
     count++;

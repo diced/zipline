@@ -4,33 +4,40 @@ import { onUpload as discordOnUpload, onShorten as discordOnShorten } from './di
 
 const logger = log('webhooks').c('http');
 
-export async function onUpload(config: Config, { user, file, link }: Parameters<typeof discordOnUpload>[1]) {
-  if (!config.httpWebhook.onUpload) return;
-  if (!URL.canParse(config.httpWebhook.onUpload)) {
+export async function onUpload(
+  config: Config,
+  { user, file, link, fileRequest }: Parameters<typeof discordOnUpload>[1],
+) {
+  const useFileRequestWebhook = Boolean(fileRequest && config.httpWebhook.onFileRequest);
+  const targetUrl = useFileRequestWebhook ? config.httpWebhook.onFileRequest : config.httpWebhook.onUpload;
+  if (!targetUrl) return;
+  if (!URL.canParse(targetUrl)) {
     logger.debug('invalid url for http onUpload');
     return;
   }
 
   const { oauthProviders: _oauthProviders, passkeys: _passkeys, ...safeUser } = user;
   const { password: _password, ...safeFile } = file;
+  const webhookType = useFileRequestWebhook ? 'fileRequest' : 'upload';
 
   const payload = {
-    type: 'upload',
+    type: webhookType,
     data: {
       user: safeUser,
       file: safeFile,
       link,
+      ...(fileRequest ? { fileRequest } : {}),
     },
   };
 
   try {
-    const res = await fetch(config.httpWebhook.onUpload, {
+    const res = await fetch(targetUrl, {
       method: 'POST',
       body: JSON.stringify(payload),
       headers: {
         'Content-Type': 'application/json',
         'x-zipline-webhook': 'true',
-        'x-zipline-webhook-type': 'upload',
+        'x-zipline-webhook-type': webhookType,
       },
     });
 

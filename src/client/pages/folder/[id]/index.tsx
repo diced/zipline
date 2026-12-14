@@ -163,8 +163,8 @@ export function Component() {
         <Group>
           <Title order={1}>{folder.name}</Title>
 
-          {folder.allowUploads && (
-            <Link to={`/folder/${folder.id}/upload`} reloadDocument>
+          {folder.uploadUrl && (
+            <Link to={folder.uploadUrl} reloadDocument>
               <ActionIcon variant='outline'>
                 <IconUpload size='1rem' />
               </ActionIcon>

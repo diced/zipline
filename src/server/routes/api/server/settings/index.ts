@@ -211,6 +211,21 @@ export default typedPlugin(
               ),
             urlsLength: z.number().int().min(1).max(64),
 
+            fileRequestsRoute: z
+              .string()
+              .trim()
+              .toLowerCase()
+              .regex(
+                /^\/[a-z0-9_-]+$/,
+                'File requests route must be a single path segment starting with / (e.g. /request)',
+              )
+              .refine(
+                (value) =>
+                  value !== '/folder' &&
+                  !RESERVED_ROUTES.some((route) => value === route || value.startsWith(`${route}/`)),
+                'Provided route is reserved',
+              ),
+
             featuresImageCompression: z.boolean(),
             featuresRobotsTxt: z.boolean(),
             featuresHealthcheck: z.boolean(),
@@ -357,6 +372,7 @@ export default typedPlugin(
 
             httpWebhookOnUpload: z.url().nullable(),
             httpWebhookOnShorten: z.url().nullable(),
+            httpWebhookOnFileRequest: z.url().nullable(),
 
             discordWebhookUrl: z.url().nullable(),
             discordUsername: z.string().nullable(),
@@ -373,6 +389,12 @@ export default typedPlugin(
             discordOnShortenAvatarUrl: z.url().nullable(),
             discordOnShortenContent: z.string().nullable(),
             discordOnShortenEmbed: discordEmbed,
+
+            discordOnFileRequestWebhookUrl: z.url().nullable(),
+            discordOnFileRequestUsername: z.string().nullable(),
+            discordOnFileRequestAvatarUrl: z.url().nullable(),
+            discordOnFileRequestContent: z.string().nullable(),
+            discordOnFileRequestEmbed: discordEmbed,
 
             pwaEnabled: z.boolean(),
             pwaTitle: z.string(),

@@ -19,6 +19,30 @@ import {
 // "poor mans chunking" if all the files are less than the chunk limit lol
 const FILES_PER_REQUEST = 500;
 
+function buildUploadBatches(files: File[], maxBatchBytes?: number): File[][] {
+  const result: File[][] = [];
+  let current: File[] = [];
+  let currentBytes = 0;
+
+  for (const file of files) {
+    const exceedsCount = current.length >= FILES_PER_REQUEST;
+    const exceedsSize =
+      maxBatchBytes !== undefined && current.length > 0 && currentBytes + file.size >= maxBatchBytes;
+
+    if (exceedsCount || exceedsSize) {
+      result.push(current);
+      current = [];
+      currentBytes = 0;
+    }
+
+    current.push(file);
+    currentBytes += file.size;
+  }
+
+  if (current.length > 0) result.push(current);
+  return result;
+}
+
 export async function uploadFileBatch(
   files: File[],
   { config, ...context }: UploadContextHandlers & UploadHeadersOptions & { config: SafeConfig },
@@ -51,6 +75,7 @@ export async function uploadFileBatch(
     uploadedNormal = await uploadFiles(normalUploads, {
       ...context,
       partials: partialUploads.length,
+      maxBatchBytes: maxBytes || undefined,
       showResult: false,
     });
   }
@@ -119,16 +144,19 @@ export async function uploadFiles(
     options,
     ephemeral,
     folder,
+    fileRequest,
     partials,
+    maxBatchBytes,
     showResult = true,
-  }: UploadContextHandlers & UploadHeadersOptions & { showResult?: boolean },
+  }: UploadContextHandlers & UploadHeadersOptions & { maxBatchBytes?: number; showResult?: boolean },
 ): Promise<{ files: Response['/api/upload']['files'] } | null> {
   setLoading?.(true);
   setProgress({ percent: 0, remaining: 0, speed: 0 });
 
   const partialCount = partials || 0;
 
-  const batches = Math.ceil(files.length / FILES_PER_REQUEST);
+  const uploadBatches = buildUploadBatches(files, maxBatchBytes);
+  const batches = uploadBatches.length;
   const aggBytes = files.reduce((acc, file) => acc + file.size, 0);
 
   notifications.show({
@@ -187,7 +215,7 @@ export async function uploadFiles(
       });
 
       req.open('POST', '/api/upload');
-      applyUploadHeaders(req, { options, ephemeral, folder });
+      applyUploadHeaders(req, { options, ephemeral, folder, fileRequest });
       req.send(body);
     });
 
@@ -197,8 +225,8 @@ export async function uploadFiles(
   try {
     let completedBytes = 0;
 
-    for (let start = 0, batchIndex = 0; start < files.length; start += FILES_PER_REQUEST, batchIndex++) {
-      const batchFiles = files.slice(start, start + FILES_PER_REQUEST);
+    for (let batchIndex = 0; batchIndex < uploadBatches.length; batchIndex++) {
+      const batchFiles = uploadBatches[batchIndex];
       const batchBytes = batchFiles.reduce((acc, file) => acc + file.size, 0);
 
       notifications.update({

@@ -25,6 +25,7 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
   const form = useForm({
     initialValues: {
       filesRoute: data.settings.filesRoute,
+      fileRequestsRoute: data.settings.fileRequestsRoute,
       filesLength: data.settings.filesLength,
       filesDefaultFormat: data.settings.filesDefaultFormat,
       filesDisabledTypes: data.settings.filesDisabledTypes.join(', '),
@@ -114,6 +115,13 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
           description={t('files.route.description')}
           placeholder='/u'
           {...form.getInputProps('filesRoute')}
+        />
+
+        <TextInput
+          label={t('files.fileRequestsRoute.label')}
+          description={t('files.fileRequestsRoute.description')}
+          placeholder='/request'
+          {...form.getInputProps('fileRequestsRoute')}
         />
 
         <NumberInput

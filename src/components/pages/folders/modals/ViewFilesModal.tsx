@@ -1,6 +1,5 @@
 import { Folder } from '@/lib/db/models/folder';
-import { Alert, Anchor, Button, CopyButton, Group, Modal, SimpleGrid, Skeleton, Text } from '@mantine/core';
-import { IconShare } from '@tabler/icons-react';
+import { Group, Modal, SimpleGrid, Skeleton, Text } from '@mantine/core';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -26,28 +25,6 @@ export default function ViewFilesModal({
       opened={opened}
       onClose={onClose}
     >
-      {folder?.allowUploads && (
-        <Alert
-          icon={<IconShare size='1rem' />}
-          variant='outline'
-          mb='sm'
-          styles={{ message: { marginTop: 0 } }}
-        >
-          {t('uploadsAlert.message')}
-          <br />
-          <Anchor href={`/folder/${folder.id}/upload`} target='_blank'>
-            {`${window?.location?.origin ?? ''}/folder/${folder.id}/upload`}
-          </Anchor>
-          <CopyButton value={`${window?.location?.origin ?? ''}/folder/${folder.id}/upload`}>
-            {({ copied, copy }) => (
-              <Button mx='sm' size='compact-xs' color={copied ? 'teal' : 'blue'} onClick={copy}>
-                {copied ? t('uploadsAlert.copied') : t('uploadsAlert.copy')}
-              </Button>
-            )}
-          </CopyButton>
-        </Alert>
-      )}
-
       {folder?.files?.length === 0 ? null : (
         <SimpleGrid
           my='sm'

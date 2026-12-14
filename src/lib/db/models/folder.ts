@@ -44,7 +44,7 @@ const folderChildrenConfig = {
 
 export async function getFolderMetadata(id: string, client: DbClient = db) {
   const folder = await client.query.folders.findFirst({
-    columns: { id: true, name: true, userId: true, allowUploads: true },
+    columns: { id: true, name: true, userId: true },
     where: { id },
   });
   return folder ?? null;
@@ -458,6 +458,7 @@ export const publicFolderSchema = folderScalarSchema.extend({
   parent: folderParentPublicSchema.nullable().optional(),
   children: z.array(publicFolderChildSchema).optional(),
   _count: folderCountSchema.optional(),
+  uploadUrl: z.string().nullable().optional(),
 });
 
 export type Folder = z.infer<typeof folderSchema>;
