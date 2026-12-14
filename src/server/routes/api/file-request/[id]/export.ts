@@ -3,7 +3,7 @@ import { ApiError } from '@/lib/api/errors';
 import { datasource } from '@/lib/datasource';
 import { db } from '@/lib/db';
 import { findFileRequestBySlug } from '@/lib/db/models/fileRequest';
-import { files } from '@/lib/db/schema';
+import { files, incompleteFiles } from '@/lib/db/schema';
 import { isThumbnail, sanitizeFilename } from '@/lib/fs';
 import { log } from '@/lib/logger';
 import { secondlyRatelimit } from '@/lib/ratelimits';
@@ -11,7 +11,7 @@ import { parseUserToken } from '@/server/middleware/user';
 import { getSession } from '@/server/session';
 import typedPlugin from '@/server/typedPlugin';
 import { ZipArchive } from 'archiver';
-import { and, desc, eq, gt, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
@@ -92,6 +92,10 @@ export default typedPlugin(
         }
 
         const now = new Date();
+        const incompleteIds = db
+          .select({ id: sql<string>`${incompleteFiles.metadata}->'file'->>'id'` })
+          .from(incompleteFiles)
+          .where(and(eq(incompleteFiles.userId, request.userId), ne(incompleteFiles.status, 'COMPLETE')));
         const received = await db
           .select({ id: files.id, name: files.name, originalName: files.originalName })
           .from(files)
@@ -99,6 +103,7 @@ export default typedPlugin(
             and(
               eq(files.fileRequestId, request.id),
               eq(files.userId, request.userId),
+              notInArray(files.id, incompleteIds),
               ...(isOwner
                 ? []
                 : [

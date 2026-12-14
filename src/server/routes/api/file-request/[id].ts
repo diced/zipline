@@ -11,10 +11,10 @@ import {
   publicFileRequestSchema,
   type PublicFileRequest,
 } from '@/lib/db/models/fileRequest';
-import { files } from '@/lib/db/schema';
+import { files, incompleteFiles } from '@/lib/db/schema';
 import { secondlyRatelimit } from '@/lib/ratelimits';
 import typedPlugin from '@/server/typedPlugin';
-import { and, eq, gt, isNull, lt, or } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, ne, notInArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 export type ApiFileRequestResponse = (PublicFileRequest & { open: boolean }) | { token: string };
@@ -59,10 +59,15 @@ export default typedPlugin(
         if (canListFiles) {
           const { page, perpage } = req.query;
           const now = new Date();
+          const incompleteIds = db
+            .select({ id: sql<string>`${incompleteFiles.metadata}->'file'->>'id'` })
+            .from(incompleteFiles)
+            .where(and(eq(incompleteFiles.userId, row.userId), ne(incompleteFiles.status, 'COMPLETE')));
           const fileFilter = (file: typeof files) =>
             and(
               eq(file.fileRequestId, request.id),
               eq(file.userId, row.userId),
+              notInArray(file.id, incompleteIds),
               or(isNull(file.deletesAt), gt(file.deletesAt, now)),
               or(isNull(file.maxViews), lt(file.views, file.maxViews)),
             )!;

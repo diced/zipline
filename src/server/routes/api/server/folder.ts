@@ -82,7 +82,11 @@ export default typedPlugin(
           limit: perpage,
           with: { thumbnail: { columns: { path: true } } },
         });
-        const folderFiles = formatFiles(rows);
+        const folderFiles = formatFiles(rows).map((file) => ({
+          ...file,
+          uploaderName: null,
+          uploaderNote: null,
+        }));
 
         if (folder.parentId) {
           folder.parent = await getPublicParentChain(folder.parentId);

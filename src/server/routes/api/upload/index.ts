@@ -382,12 +382,7 @@ export default typedPlugin(
           config.httpWebhook.onUpload ||
           config.httpWebhook.onFileRequest,
         );
-        const webhookUser =
-          fileRequest && hasWebhooks
-            ? req.user?.id === fileRequest.userId
-              ? req.user
-              : await getUser(fileRequest.userId)
-            : null;
+        let webhookUserPromise: Promise<User | null> | null = null;
 
         response.files = await mapConcurrent(uploads, 4, async (upload, uploadIndex) => {
           const { compressed, extension, file, removedGps } = upload;
@@ -433,31 +428,39 @@ export default typedPlugin(
             { size: bytes(fileUpload.size), ip: req.ip },
           );
 
-          onUpload(config, {
-            user: webhookUser ??
-              req.user ?? {
-                id: 'anonymous',
-                username: 'anonymous',
-                createdAt: new Date(),
-                updatedAt: new Date(),
-                role: 'USER',
+          if (hasWebhooks) {
+            if (fileRequest && !webhookUserPromise) {
+              webhookUserPromise =
+                req.user?.id === fileRequest.userId ? Promise.resolve(req.user) : getUser(fileRequest.userId);
+            }
+            const webhookUser = webhookUserPromise ? await webhookUserPromise : null;
+
+            onUpload(config, {
+              user: webhookUser ??
+                req.user ?? {
+                  id: 'anonymous',
+                  username: 'anonymous',
+                  createdAt: new Date(),
+                  updatedAt: new Date(),
+                  role: 'USER',
+                },
+              file: { ...fileUpload, thumbnail: null, tags: [] },
+              link: {
+                raw: `${domain}${formatRootUrl('/raw', fileUpload.name)}`,
+                returned: responseUrl,
               },
-            file: { ...fileUpload, thumbnail: null, tags: [] },
-            link: {
-              raw: `${domain}${formatRootUrl('/raw', fileUpload.name)}`,
-              returned: responseUrl,
-            },
-            ...(fileRequest
-              ? {
-                  fileRequest: {
-                    id: fileRequest.id,
-                    name: fileRequest.name,
-                    route: config.fileRequests.route,
-                    vanity: fileRequest.vanity,
-                  },
-                }
-              : {}),
-          });
+              ...(fileRequest
+                ? {
+                    fileRequest: {
+                      id: fileRequest.id,
+                      name: fileRequest.name,
+                      route: config.fileRequests.route,
+                      vanity: fileRequest.vanity,
+                    },
+                  }
+                : {}),
+            });
+          }
 
           return responseFile;
         }).catch(async (error) => {
