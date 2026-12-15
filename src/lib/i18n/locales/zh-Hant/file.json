@@ -95,7 +95,9 @@
     "deletesAt": "自動刪除時間",
     "views": "檢視次數",
     "originalName": "原始名稱",
-    "anonymous": "匿名"
+    "anonymous": "匿名",
+    "uploaderName": "上傳者",
+    "uploaderNote": "上傳者備註"
   },
   "details": {
     "title": "詳細資訊",

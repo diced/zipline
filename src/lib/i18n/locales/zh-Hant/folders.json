@@ -35,7 +35,8 @@
     "disallowUploads": "禁止匿名上傳",
     "allowUploads": "允許匿名上傳",
     "editName": "編輯名稱",
-    "copyUrl": "複製網址"
+    "copyUrl": "複製網址",
+    "createFileRequest": "建立檔案請求"
   },
   "card": {
     "created": "建立時間：",

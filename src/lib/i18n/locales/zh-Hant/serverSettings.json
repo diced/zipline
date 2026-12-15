@@ -162,6 +162,9 @@
         "label": "網址",
         "description": "讓標題可點擊並連結至該檔案的網址"
       }
+    },
+    "onFileRequest": {
+      "title": "￼￼依檔案要求"
     }
   },
   "features": {
@@ -224,6 +227,10 @@
     "thumbnailsFormat": {
       "label": "縮圖格式",
       "description": "縮圖的輸出格式。需要重新啟動伺服器。"
+    },
+    "fileRequests": {
+      "label": "檔案請求",
+      "description": "允許使用者透過公開連結建立檔案請求並接收上傳檔案。停用此功能時，現有的請求和檔案將予以保留。"
     }
   },
   "files": {
@@ -294,6 +301,10 @@
     "maxFilesPerUpload": {
       "label": "每次上傳檔案數上限",
       "description": "每次上傳允許的最大檔案數量。需要重新啟動伺服器。"
+    },
+    "fileRequestsRoute": {
+      "label": "檔案請求路徑",
+      "description": "檔案請求連結應使用的路徑。不得為 /。需重新啟動伺服器。"
     }
   },
   "httpWebhook": {
@@ -304,6 +315,10 @@
     "onShorten": {
       "description": "縮短 URL 時要傳送 POST 要求的 URL。",
       "label": "產生短網址時"
+    },
+    "onFileRequest": {
+      "label": "檔案調閱請求",
+      "description": "透過檔案請求上傳檔案時，用來傳送 POST 請求的網址。如果留空，則會回復為「上傳時」。"
     }
   },
   "mfa": {

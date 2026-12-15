@@ -13,7 +13,8 @@
     "serverSettings": "設定",
     "serverActions": "操作",
     "users": "使用者",
-    "invites": "邀請"
+    "invites": "邀請",
+    "requests": "￼￼檔案請求"
   },
   "header": {
     "logoAlt": "Zipline 標誌",
@@ -119,6 +120,7 @@
     "uploadText": "上傳文字",
     "users": "使用者",
     "userFiles": "{{username}} 的檔案",
-    "unknownUserFiles": "使用者的檔案"
+    "unknownUserFiles": "使用者的檔案",
+    "requests": "￼￼檔案請求"
   }
 }
