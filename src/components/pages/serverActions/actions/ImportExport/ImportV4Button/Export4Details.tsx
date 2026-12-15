@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import {
   IconCheck,
   IconFiles,
+  IconFileUpload,
   IconFolder,
   IconGraphFilled,
   IconLink,
@@ -136,6 +137,19 @@ export default function Export4Details({ export4 }: { export4: Export4 }) {
       <Table.Td>{folder.public ? t('common:actions.yes') : t('common:actions.no')}</Table.Td>
       <Table.Td>{new Date(folder.createdAt).toLocaleString()}</Table.Td>
       <Table.Td>{folder.files.length}</Table.Td>
+    </Table.Tr>
+  ));
+
+  const fileRequestRows = export4.data.fileRequests?.map((request) => (
+    <Table.Tr key={request.id}>
+      <Table.Td>{request.name}</Table.Td>
+      <Table.Td>
+        {findUser(export4, request.userId)?.username ?? <i>{t('importExport.details.unknown')}</i>}
+      </Table.Td>
+      <Table.Td>{request.vanity ?? ''}</Table.Td>
+      <Table.Td>{request.password ? <IconCheck size='1rem' /> : <IconX size='1rem' />}</Table.Td>
+      <Table.Td>{new Date(request.createdAt).toLocaleString()}</Table.Td>
+      <Table.Td>{request.enabled ? <IconCheck size='1rem' /> : <IconX size='1rem' />}</Table.Td>
     </Table.Tr>
   ));
 
@@ -419,6 +433,37 @@ export default function Export4Details({ export4 }: { export4: Export4 }) {
               ) : (
                 <Center m='sm'>
                   <b>{t('importExport.details.folders.empty')}</b>
+                </Center>
+              )}
+            </Paper>
+          </Accordion.Panel>
+        </Accordion.Item>
+
+        <Accordion.Item value='fileRequests'>
+          <Accordion.Control icon={<IconFileUpload size='1rem' />}>
+            {t('importExport.details.fileRequests.title')}
+          </Accordion.Control>
+          <Accordion.Panel>
+            <Paper withBorder>
+              {fileRequestRows?.length ? (
+                <Table.ScrollContainer minWidth={100}>
+                  <Table>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>{t('importExport.details.files.columns.name')}</Table.Th>
+                        <Table.Th>{t('importExport.details.files.columns.owner')}</Table.Th>
+                        <Table.Th>{t('importExport.details.urls.columns.vanity')}</Table.Th>
+                        <Table.Th>{t('importExport.details.files.columns.password')}</Table.Th>
+                        <Table.Th>{t('importExport.details.files.columns.createdAt')}</Table.Th>
+                        <Table.Th>{t('common:status.enabled')}</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>{fileRequestRows}</Table.Tbody>
+                  </Table>
+                </Table.ScrollContainer>
+              ) : (
+                <Center m='sm'>
+                  <b>{t('importExport.details.fileRequests.empty')}</b>
                 </Center>
               )}
             </Paper>

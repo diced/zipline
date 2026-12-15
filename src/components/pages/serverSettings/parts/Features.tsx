@@ -1,3 +1,4 @@
+import { useConfig } from '@/components/ConfigProvider';
 import type { Response } from '@/lib/api/response';
 import {
   Button,
@@ -29,6 +30,7 @@ export default function Features() {
 
 function Form({ data, isLoading }: { data: Response['/api/server/settings']; isLoading: boolean }) {
   const navigate = useNavigate();
+  const config = useConfig();
   const { t } = useTranslation(['serverSettings', 'common']);
 
   const form = useForm({
@@ -36,6 +38,7 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
       featuresImageCompression: data.settings.featuresImageCompression,
       featuresRobotsTxt: data.settings.featuresRobotsTxt,
       featuresHealthcheck: data.settings.featuresHealthcheck,
+      featuresFileRequests: data.settings.featuresFileRequests,
       featuresUserRegistration: data.settings.featuresUserRegistration,
       featuresOauthRegistration: data.settings.featuresOauthRegistration,
       featuresDeleteOnMaxViews: data.settings.featuresDeleteOnMaxViews,
@@ -77,6 +80,17 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
           label={t('features.healthcheck.label')}
           description={t('features.healthcheck.description')}
           {...form.getInputProps('featuresHealthcheck', { type: 'checkbox' })}
+        />
+
+        <Switch
+          label={t('features.fileRequests.label')}
+          description={t('features.fileRequests.description')}
+          {...form.getInputProps('featuresFileRequests', { type: 'checkbox' })}
+          checked={
+            data.tampered.includes('featuresFileRequests')
+              ? config.features.fileRequests
+              : form.values.featuresFileRequests
+          }
         />
 
         <Switch

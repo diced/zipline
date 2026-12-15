@@ -5,6 +5,7 @@ import {
   getDomain,
   getExtension,
   getFilename,
+  getUploadContext,
   isExtensionDisabled,
   resolveUploadMimetype,
 } from '@/lib/api/upload';
@@ -14,11 +15,9 @@ import { config } from '@/lib/config';
 import { hashPassword } from '@/lib/crypto';
 import { datasource } from '@/lib/datasource';
 import { db } from '@/lib/db';
-import { lockFiles, removeFiles, type FileInsert } from '@/lib/db/models/file';
-import { getFolderMetadata } from '@/lib/db/models/folder';
-import { getFileRequestUploadContext, validateFileRequestUpload } from '@/lib/db/models/fileRequest';
-import { getUser, type User } from '@/lib/db/models/user';
-import { files, filesToTags, tags, users } from '@/lib/db/schema';
+import { lockFiles, removeFiles } from '@/lib/db/models/file';
+import { tagFileRequestUploads, validateFileRequestUpload } from '@/lib/db/models/fileRequest';
+import { files } from '@/lib/db/schema';
 import { sanitizeFilename } from '@/lib/fs';
 import { removeGps } from '@/lib/gps';
 import { log } from '@/lib/logger';
@@ -30,7 +29,7 @@ import { onUpload } from '@/lib/webhooks';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
 import { SavedMultipartFile } from '@fastify/multipart';
-import { and, eq, getColumns, inArray } from 'drizzle-orm';
+import { getColumns } from 'drizzle-orm';
 import { z } from 'zod';
 
 export type ApiUploadResponse = {
@@ -102,37 +101,7 @@ export default typedPlugin(
 
         if (options.partial) throw new ApiError(1001, 'bad options, receieved: partial upload');
 
-        const fileRequest = options.fileRequest
-          ? await getFileRequestUploadContext(options.fileRequest.id, options.fileRequest.token)
-          : null;
-
-        if (fileRequest) {
-          options.discordPreviewMode = undefined;
-          options.discordComponentEmbed = undefined;
-          options.overrides = {};
-
-          if (!fileRequest.allowUploadOptions) {
-            options.format = config.files.defaultFormat;
-            options.imageCompression = undefined;
-            options.password = undefined;
-            options.maxViews = undefined;
-            options.extensionless = false;
-            options.deletesAt = config.files.defaultExpiration
-              ? parseHeaders({}, config.files).deletesAt
-              : undefined;
-          }
-        }
-
-        let folder = null;
-        if (fileRequest?.folderId) {
-          folder = await getFolderMetadata(fileRequest.folderId);
-        } else if (options.folder) {
-          folder = await getFolderMetadata(options.folder);
-          if (!folder) throw new ApiError(4001);
-
-          const ownsFolder = req.user ? folder.userId === req.user.id : false;
-          if (!ownsFolder) throw new ApiError(req.user ? 3011 : 3002);
-        }
+        const { fileRequest, fileData, quotaUser, webhook } = await getUploadContext(options, req.user);
 
         let multipartFiles: SavedMultipartFile[] = [];
         try {
@@ -151,20 +120,7 @@ export default typedPlugin(
 
         const totalFileSize = multipartFiles.reduce((acc, x) => acc + x.file.bytesRead, 0);
 
-        // use quota of user if anonymous
-        let quotaUser: Pick<User, 'id' | 'quota'> | null = req.user ? req.user : null;
-        if (fileRequest) {
-          const quota = await db.query.userQuotas.findFirst({ where: { userId: fileRequest.userId } });
-          quotaUser = { id: fileRequest.userId, quota: quota ?? null };
-        }
-        if (!quotaUser && folder?.userId) {
-          const quota = await db.query.userQuotas.findFirst({ where: { userId: folder.userId } });
-          quotaUser = { id: folder.userId, quota: quota ?? null };
-        }
-
-        const quotaCheck = await checkQuota(quotaUser, totalFileSize, multipartFiles.length);
-        if (quotaCheck !== true)
-          throw new ApiError(5002, typeof quotaCheck === 'string' ? quotaCheck : undefined);
+        await checkQuota(quotaUser, totalFileSize, multipartFiles.length);
 
         const response: ApiUploadResponse = {
           files: [],
@@ -229,7 +185,7 @@ export default typedPlugin(
         }
 
         // todo: maybe make configurable?
-        const prepared = await mapConcurrent(filesBefore, 4, async (item, i) => {
+        const uploads = await mapConcurrent(filesBefore, 4, async (item, i) => {
           const { file, extension, mimetype, originalName } = item;
 
           // compress the image if requested
@@ -273,46 +229,16 @@ export default typedPlugin(
           };
         });
 
-        let password: string | undefined;
-        if (options.password) password = await hashPassword(options.password);
-        const uploads = prepared.map((item) => {
-          const { file, extension, mimetype, size, compressed, removedGps, originalName } = item;
-
-          const data: Omit<FileInsert, 'name'> = {
-            size,
-            type: mimetype,
-            userId:
-              fileRequest?.userId ?? (req.user ? req.user.id : options.folder ? folder?.userId : undefined),
-          };
-
-          if (fileRequest || (!req.user && folder)) data.anonymous = true;
-
-          if (options.maxViews) data.maxViews = options.maxViews;
-          if (options.discordPreviewMode) data.discordPreviewMode = options.discordPreviewMode;
-          if (options.discordComponentEmbed) data.discordComponentEmbed = options.discordComponentEmbed;
-          if (password) data.password = password;
-          if (folder) data.folderId = folder.id;
-          if (fileRequest) {
-            data.fileRequestId = fileRequest.id;
-            if (fileRequest.allowUploaderInfo) {
-              if (options.fileRequest?.uploaderName) data.uploaderName = options.fileRequest.uploaderName;
-              if (options.fileRequest?.uploaderNote) data.uploaderNote = options.fileRequest.uploaderNote;
-            }
-          }
-          if (originalName) data.originalName = originalName;
-
-          data.deletesAt = options.deletesAt && options.deletesAt !== 'never' ? options.deletesAt : null;
-
-          return { compressed, data, extension, file, removedGps, size };
-        });
+        const password = options.password ? await hashPassword(options.password) : undefined;
+        const deletesAt = options.deletesAt && options.deletesAt !== 'never' ? options.deletesAt : null;
 
         const fileUploads = await db.transaction(async (tx) => {
           await lockFiles(tx);
 
-          if (fileRequest) {
+          if (options.fileRequest) {
             await validateFileRequestUpload(
-              fileRequest.id,
-              prepared.map((item) => ({
+              options.fileRequest,
+              uploads.map((item) => ({
                 size: item.size,
                 type: item.mimetype,
                 filename: item.file.filename,
@@ -321,18 +247,12 @@ export default typedPlugin(
             );
           }
 
-          if (quotaUser?.quota) {
-            await tx.select({ id: users.id }).from(users).where(eq(users.id, quotaUser.id)).for('update');
-
-            const quotaCheck = await checkQuota(
-              quotaUser,
-              uploads.reduce((total, upload) => total + upload.size, 0),
-              uploads.length,
-              tx,
-            );
-            if (quotaCheck !== true)
-              throw new ApiError(5002, typeof quotaCheck === 'string' ? quotaCheck : undefined);
-          }
+          await checkQuota(
+            quotaUser,
+            uploads.reduce((total, upload) => total + upload.size, 0),
+            uploads.length,
+            tx,
+          );
 
           const created = [];
           for (const [i, upload] of uploads.entries()) {
@@ -351,39 +271,26 @@ export default typedPlugin(
 
             const [file] = await tx
               .insert(files)
-              .values({ ...upload.data, name: `${fileName}${upload.extension}` })
+              .values({
+                ...fileData,
+                name: `${fileName}${upload.extension}`,
+                type: upload.mimetype,
+                size: upload.size,
+                originalName: upload.originalName,
+                password,
+                deletesAt,
+              })
               .returning(uploadFileColumns);
             if (!file) throw new ApiError(9005);
             created.push(file);
           }
 
-          if (fileRequest?.tagIds.length && created.length) {
-            const validTags = await tx
-              .select({ id: tags.id })
-              .from(tags)
-              .where(and(inArray(tags.id, fileRequest.tagIds), eq(tags.userId, fileRequest.userId)));
-            if (validTags.length) {
-              await tx
-                .insert(filesToTags)
-                .values(
-                  created.flatMap((file) => validTags.map((tag) => ({ fileId: file.id, tagId: tag.id }))),
-                )
-                .onConflictDoNothing();
-            }
-          }
+          if (fileRequest) await tagFileRequestUploads(fileRequest, created, tx);
 
           return created;
         });
 
         const storedFiles = new Set<string>();
-        const hasWebhooks = Boolean(
-          config.discord?.onUpload ||
-          config.discord?.onFileRequest ||
-          config.httpWebhook.onUpload ||
-          config.httpWebhook.onFileRequest,
-        );
-        let webhookUserPromise: Promise<User | null> | null = null;
-
         response.files = await mapConcurrent(uploads, 4, async (upload, uploadIndex) => {
           const { compressed, extension, file, removedGps } = upload;
           const fileUpload = fileUploads[uploadIndex];
@@ -418,47 +325,18 @@ export default typedPlugin(
           };
 
           logger.info(
-            `${
-              fileRequest
-                ? '[file request upload]'
-                : req.user
-                  ? req.user.username
-                  : '[anonymous folder upload]'
-            } uploaded ${fileUpload.name}`,
+            `${fileRequest ? '[file request upload]' : req.user.username} uploaded ${fileUpload.name}`,
             { size: bytes(fileUpload.size), ip: req.ip },
           );
 
-          if (hasWebhooks) {
-            if (fileRequest && !webhookUserPromise) {
-              webhookUserPromise =
-                req.user?.id === fileRequest.userId ? Promise.resolve(req.user) : getUser(fileRequest.userId);
-            }
-            const webhookUser = webhookUserPromise ? await webhookUserPromise : null;
-
+          if (webhook) {
             onUpload(config, {
-              user: webhookUser ??
-                req.user ?? {
-                  id: 'anonymous',
-                  username: 'anonymous',
-                  createdAt: new Date(),
-                  updatedAt: new Date(),
-                  role: 'USER',
-                },
+              ...webhook,
               file: { ...fileUpload, thumbnail: null, tags: [] },
               link: {
                 raw: `${domain}${formatRootUrl('/raw', fileUpload.name)}`,
                 returned: responseUrl,
               },
-              ...(fileRequest
-                ? {
-                    fileRequest: {
-                      id: fileRequest.id,
-                      name: fileRequest.name,
-                      route: config.fileRequests.route,
-                      vanity: fileRequest.vanity,
-                    },
-                  }
-                : {}),
             });
           }
 

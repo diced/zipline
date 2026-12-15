@@ -79,6 +79,7 @@ export const ENVS = [
   env('features.imageCompression', 'FEATURES_IMAGE_COMPRESSION', 'boolean', true),
   env('features.robotsTxt', 'FEATURES_ROBOTS_TXT', 'boolean', true),
   env('features.healthcheck', 'FEATURES_HEALTHCHECK', 'boolean', true),
+  env('features.fileRequests', 'FEATURES_FILE_REQUESTS', 'boolean', true),
   env('features.userRegistration', 'FEATURES_USER_REGISTRATION', 'boolean', true),
   env('features.oauthRegistration', 'FEATURES_OAUTH_REGISTRATION', 'boolean', true),
   env('features.deleteOnMaxViews', 'FEATURES_DELETE_ON_MAX_VIEWS', 'boolean', true),

@@ -35,13 +35,13 @@ import {
 import { IconGripVertical, IconInfoCircle, IconPlus, IconSettings, IconTrash } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import ComponentEditor, { IdInput, newComponent } from './ComponentEditor';
+import ComponentEditor, { type EmbedContext, IdInput, newComponent } from './ComponentEditor';
 
 type Props = {
   value: DiscordComponentEmbed;
   disabled?: boolean;
   onChange: (value: DiscordComponentEmbed) => void;
-  context?: 'file' | 'url';
+  context?: EmbedContext;
   showEnabledToggle?: boolean;
 };
 
@@ -58,7 +58,7 @@ function SortableComponent({
   canRemove: boolean;
   onChange: (value: DiscordComponentEmbedChild) => void;
   onRemove: () => void;
-  context: 'file' | 'url';
+  context: EmbedContext;
 }) {
   const { t } = useTranslation('settings');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({

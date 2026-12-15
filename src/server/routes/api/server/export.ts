@@ -27,6 +27,7 @@ const exportCountsSchema = z.object({
   files: z.number(),
   urls: z.number(),
   folders: z.number(),
+  fileRequests: z.number(),
   invites: z.number(),
   thumbnails: z.number(),
   metrics: z.number(),
@@ -62,22 +63,32 @@ export default typedPlugin(
         if (req.user.role !== 'SUPERADMIN') throw new ApiError(3015);
 
         if (req.query.counts) {
-          const [userCount, fileCount, urlCount, folderCount, inviteCount, thumbnailCount, metricCount] =
-            await Promise.all([
-              db.$count(users),
-              db.$count(files),
-              db.$count(urls),
-              db.$count(folders),
-              db.$count(invites),
-              db.$count(thumbnails),
-              db.$count(metrics),
-            ]);
+          const [
+            userCount,
+            fileCount,
+            urlCount,
+            folderCount,
+            requestCount,
+            inviteCount,
+            thumbnailCount,
+            metricCount,
+          ] = await Promise.all([
+            db.$count(users),
+            db.$count(files),
+            db.$count(urls),
+            db.$count(folders),
+            db.$count(fileRequests),
+            db.$count(invites),
+            db.$count(thumbnails),
+            db.$count(metrics),
+          ]);
 
           return res.send({
             users: userCount,
             files: fileCount,
             urls: urlCount,
             folders: folderCount,
+            fileRequests: requestCount,
             invites: inviteCount,
             thumbnails: thumbnailCount,
             metrics: metricCount,
@@ -260,6 +271,7 @@ export default typedPlugin(
             name: file.name,
             size: file.size,
             favorite: file.favorite,
+            anonymous: file.anonymous,
             originalName: file.originalName,
             type: file.type,
             views: file.views,

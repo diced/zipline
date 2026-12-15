@@ -1,19 +1,94 @@
 import { db, type DbClient } from '@/lib/db';
-import { files } from '@/lib/db/schema';
-import { User } from '@/lib/db/models/user';
+import { files, users } from '@/lib/db/schema';
+import { getFileRequestUploadContext } from '@/lib/db/models/fileRequest';
+import { getFolderMetadata } from '@/lib/db/models/folder';
+import { getUser, type User } from '@/lib/db/models/user';
 import { bytes } from '@/lib/bytes';
 import { count, eq, sum } from 'drizzle-orm';
 import { config } from '../config';
 import { Config } from '../config/validate';
 import { sanitizeFilename } from '../fs';
 import { formatFileName } from '../uploader/formatFileName';
+import { parseHeaders, type UploadOptions } from '../uploader/parseHeaders';
 import { guess, normalizeMimetype } from '../mimes';
 import { log } from '../logger';
 import { ApiError } from './errors';
+import { partialReservations } from './partial';
 
 export { getExtension } from '../fs';
 
 const logger = log('upload');
+
+export function hasUploadWebhooks(fileRequest: boolean) {
+  return Boolean(
+    config.discord?.onUpload ||
+    config.httpWebhook.onUpload ||
+    (fileRequest && (config.discord?.onFileRequest || config.httpWebhook.onFileRequest)),
+  );
+}
+
+export async function getUploadContext(options: UploadOptions, user: User) {
+  const fileRequest = options.fileRequest
+    ? await getFileRequestUploadContext(options.fileRequest.id, options.fileRequest.token)
+    : null;
+
+  if (fileRequest) {
+    options.discordPreviewMode = undefined;
+    options.discordComponentEmbed = undefined;
+    options.overrides = {};
+    if (!fileRequest.allowUploadOptions) {
+      options.format = config.files.defaultFormat;
+      options.imageCompression = undefined;
+      options.password = undefined;
+      options.maxViews = undefined;
+      options.extensionless = false;
+      options.deletesAt = parseHeaders({}, config.files).deletesAt;
+    }
+  } else if (options.folder) {
+    const folder = await getFolderMetadata(options.folder);
+    if (!folder) throw new ApiError(4001);
+    if (folder.userId !== user.id) throw new ApiError(3011);
+  }
+
+  const userId = fileRequest?.userId ?? user.id;
+  const final = !options.partial || options.partial.lastchunk;
+  const notify = final && hasUploadWebhooks(!!fileRequest);
+  let owner = user?.id === userId ? user : null;
+  if (notify && !owner) owner = await getUser(userId);
+
+  let quotaUser: Pick<User, 'id' | 'quota'> = owner ?? { id: userId };
+  if (!owner && (final || options.partial?.range[0] === 0)) {
+    const quota = await db.query.userQuotas.findFirst({ where: { userId } });
+    quotaUser = { id: userId, quota: quota ?? null };
+  }
+
+  const fileData = {
+    userId,
+    folderId: fileRequest?.folderId ?? options.folder,
+    fileRequestId: fileRequest?.id,
+    anonymous: !!fileRequest,
+    uploaderName: fileRequest?.allowUploaderInfo ? options.fileRequest?.uploaderName : undefined,
+    uploaderNote: fileRequest?.allowUploaderInfo ? options.fileRequest?.uploaderNote : undefined,
+    maxViews: options.maxViews || undefined,
+    discordPreviewMode: options.discordPreviewMode,
+    discordComponentEmbed: options.discordComponentEmbed,
+  };
+
+  const webhook = notify &&
+    owner && {
+      user: owner,
+      fileRequest: fileRequest
+        ? {
+            id: fileRequest.id,
+            name: fileRequest.name,
+            route: config.fileRequests.route,
+            vanity: fileRequest.vanity,
+          }
+        : undefined,
+    };
+
+  return { fileRequest, fileData, quotaUser, webhook };
+}
 
 export function isExtensionDisabled(extension: string) {
   const normalize = (ext: string) => ext.trim().replace(/^\./, '').toLowerCase();
@@ -23,30 +98,26 @@ export function isExtensionDisabled(extension: string) {
 }
 
 export async function checkQuota(
-  user: Pick<User, 'id' | 'quota'> | null,
+  user: Pick<User, 'id' | 'quota'>,
   newSize: number,
   fileCount: number,
-  client?: DbClient,
-): Promise<true | string> {
-  if (!user?.quota) return true;
+  tx?: DbClient,
+) {
+  if (!user.quota) return;
+  if (tx) await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for('update');
 
-  const rows = await (client ?? db)
+  const [usage] = await (tx ?? db)
     .select({ count: count(), size: sum(files.size) })
     .from(files)
     .where(eq(files.userId, user.id));
 
-  const usage = { count: rows[0]?.count ?? 0, size: Number(rows[0]?.size ?? 0) };
+  const reserved = partialReservations('quotaUserId', user.id);
   if (user.quota.filesQuota === 'BY_BYTES') {
-    if (usage.size + newSize > bytes(user.quota.maxBytes!))
-      return `uploading will exceed your storage quota of ${user.quota.maxBytes}`;
-
-    return true;
+    if (Number(usage.size) + reserved.size + newSize > bytes(user.quota.maxBytes!))
+      throw new ApiError(5002, `uploading will exceed your storage quota of ${user.quota.maxBytes}`);
+  } else if (usage.count + reserved.files + fileCount > user.quota.maxFiles!) {
+    throw new ApiError(5002, `uploading will exceed your file count quota of ${user.quota.maxFiles} files`);
   }
-
-  if (usage.count + fileCount > user.quota.maxFiles!)
-    return `uploading will exceed your file count quota of ${user.quota.maxFiles} files`;
-
-  return true;
 }
 
 export function getDomain(

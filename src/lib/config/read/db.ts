@@ -44,6 +44,7 @@ export const DATABASE_TO_PROP = {
   featuresImageCompression: 'features.imageCompression',
   featuresRobotsTxt: 'features.robotsTxt',
   featuresHealthcheck: 'features.healthcheck',
+  featuresFileRequests: 'features.fileRequests',
   featuresUserRegistration: 'features.userRegistration',
   featuresOauthRegistration: 'features.oauthRegistration',
   featuresDeleteOnMaxViews: 'features.deleteOnMaxViews',

@@ -1,15 +1,23 @@
 import { ApiError } from '@/lib/api/errors';
+import { config } from '@/lib/config';
 import { db } from '@/lib/db';
-import { fileColumns, filePasswordExtra, fileRelations, fileSchema, formatFiles } from '@/lib/db/models/file';
+import {
+  fileColumns,
+  filePasswordExtra,
+  fileRelations,
+  fileSchema,
+  formatFiles,
+  isCompleteFile,
+} from '@/lib/db/models/file';
 import { getFolderWithOwner } from '@/lib/db/models/folder';
 import { getUserIdentity } from '@/lib/db/models/user';
-import { files, incompleteFiles, tags } from '@/lib/db/schema';
+import { files, tags } from '@/lib/db/schema';
 import { containsText } from '@/lib/db/utils';
 import { canInteract, canManage } from '@/lib/role';
 import { paginationQs } from '@/lib/validation';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
-import { and, eq, inArray, like, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, like, or } from 'drizzle-orm';
 import z from 'zod';
 
 const searchFieldSchema = z.enum(['name', 'originalName', 'type', 'tags', 'id']);
@@ -80,6 +88,8 @@ export default typedPlugin(
 
         let fileRequestId: string | undefined;
         if (fileRequest) {
+          if (!config.features.fileRequests) throw new ApiError(3020);
+
           const targetRequest = await db.query.fileRequests.findFirst({
             columns: { id: true, userId: true },
             where: { id: fileRequest },
@@ -88,11 +98,6 @@ export default typedPlugin(
 
           fileRequestId = targetRequest.id;
         }
-
-        const incompleteIds = db
-          .select({ id: sql<string>`${incompleteFiles.metadata}->'file'->>'id'` })
-          .from(incompleteFiles)
-          .where(and(eq(incompleteFiles.userId, user.id), ne(incompleteFiles.status, 'COMPLETE')));
 
         let tagIds: string[] = [];
         if (searchQuery && searchField === 'tags') {
@@ -124,7 +129,7 @@ export default typedPlugin(
             favorite && filter !== 'all' ? eq(file.favorite, true) : undefined,
             folderId ? eq(file.folderId, folderId) : undefined,
             fileRequestId ? eq(file.fileRequestId, fileRequestId) : undefined,
-            notInArray(file.id, incompleteIds),
+            isCompleteFile(file, user.id),
             searchQuery && searchField !== 'tags' ? containsText(file[searchField], searchQuery) : undefined,
           )!;
 

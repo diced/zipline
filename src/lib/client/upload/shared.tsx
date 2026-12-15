@@ -15,7 +15,6 @@ import { UploadProgress } from './useProgress';
 export type UploadHeadersOptions = {
   options: UploadOptionsStore['options'];
   ephemeral: UploadOptionsStore['ephemeral'];
-  folder?: string;
   fileRequest?: { id: string; token?: string; uploaderName?: string; uploaderNote?: string };
   partials?: number;
 };
@@ -72,7 +71,7 @@ export function handleUploadResponse<R = Response['/api/upload']>(
 
 export function applyUploadHeaders(
   req: XMLHttpRequest,
-  { options, ephemeral, folder, fileRequest }: UploadHeadersOptions,
+  { options, ephemeral, fileRequest }: UploadHeadersOptions,
 ) {
   options.deletesAt !== 'default' && req.setRequestHeader('x-zipline-deletes-at', options.deletesAt);
   options.format !== 'default' && req.setRequestHeader('x-zipline-format', options.format);
@@ -84,6 +83,18 @@ export function applyUploadHeaders(
   options.maxViews && req.setRequestHeader('x-zipline-max-views', options.maxViews.toString());
   options.addOriginalName && req.setRequestHeader('x-zipline-original-name', 'true');
   options.extensionless && req.setRequestHeader('x-zipline-extensionless', 'true');
+  ephemeral.password && req.setRequestHeader('x-zipline-password', ephemeral.password);
+
+  if (fileRequest) {
+    req.setRequestHeader('x-zipline-file-request', fileRequest.id);
+    if (fileRequest.token) req.setRequestHeader('x-zipline-file-request-token', fileRequest.token);
+    if (fileRequest.uploaderName)
+      req.setRequestHeader('x-zipline-uploader-name', encodeURIComponent(fileRequest.uploaderName));
+    if (fileRequest.uploaderNote)
+      req.setRequestHeader('x-zipline-uploader-note', encodeURIComponent(fileRequest.uploaderNote));
+    return;
+  }
+
   options.overrides_returnDomain && req.setRequestHeader('x-zipline-domain', options.overrides_returnDomain);
   if (options.discordPreviewMode !== 'default') {
     req.setRequestHeader('x-zipline-discord-preview-mode', options.discordPreviewMode);
@@ -95,21 +106,9 @@ export function applyUploadHeaders(
     );
   }
 
-  ephemeral.password && req.setRequestHeader('x-zipline-password', ephemeral.password);
   ephemeral.filename && req.setRequestHeader('x-zipline-filename', encodeURIComponent(ephemeral.filename));
 
-  if (fileRequest) {
-    req.setRequestHeader('x-zipline-file-request', fileRequest.id);
-    if (fileRequest.token) req.setRequestHeader('x-zipline-file-request-token', fileRequest.token);
-    if (fileRequest.uploaderName)
-      req.setRequestHeader('x-zipline-uploader-name', encodeURIComponent(fileRequest.uploaderName));
-    if (fileRequest.uploaderNote)
-      req.setRequestHeader('x-zipline-uploader-note', encodeURIComponent(fileRequest.uploaderNote));
-  } else if (folder) {
-    req.setRequestHeader('x-zipline-folder', folder);
-  } else if (ephemeral.folderId) {
-    req.setRequestHeader('x-zipline-folder', ephemeral.folderId);
-  }
+  if (ephemeral.folderId) req.setRequestHeader('x-zipline-folder', ephemeral.folderId);
 }
 
 export function showUploadModal(
@@ -118,11 +117,13 @@ export function showUploadModal(
     clipboard,
     clearEphemeral,
     showCopyAll = false,
+    fileRequest = false,
     actionIconColor,
   }: {
     clipboard: ReturnType<typeof useClipboard>;
     clearEphemeral: () => void;
     showCopyAll?: boolean;
+    fileRequest?: boolean;
     actionIconColor?: string;
   },
 ) {
@@ -184,7 +185,9 @@ export function showUploadModal(
               i18nKey='modal.pending'
               count={pendingCount}
               components={{
-                anchor: (
+                anchor: fileRequest ? (
+                  <span />
+                ) : (
                   <Anchor
                     component={Link}
                     to='/dashboard/files?pending=true'

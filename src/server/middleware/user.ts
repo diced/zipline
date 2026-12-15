@@ -6,6 +6,7 @@ import { FastifyReply } from 'fastify';
 import { FastifyRequest } from 'fastify/types/request';
 import { getSession } from '../session';
 import { ApiError } from '@/lib/api/errors';
+import { hasUploadWebhooks } from '@/lib/api/upload';
 
 declare module 'fastify' {
   export interface FastifyRequest {
@@ -43,24 +44,12 @@ export function parseUserToken(
 export async function userMiddleware(req: FastifyRequest, res: FastifyReply) {
   const path = req.url.toLowerCase().split('?')[0];
   const upload = ['/api/upload', '/api/upload/partial'].includes(path);
-  const leanUpload =
-    upload &&
-    !config.discord?.onUpload &&
-    !config.discord?.onFileRequest &&
-    !config.httpWebhook.onUpload &&
-    !config.httpWebhook.onFileRequest;
-
-  const anonFolderUpload =
-    req.headers['x-zipline-folder'] &&
-    upload &&
-    !req.headers.authorization &&
-    !req.cookies['zipline_session'];
-  if (anonFolderUpload) return;
-
-  const anonFileRequestUpload = req.headers['x-zipline-file-request'] && upload && !req.headers.authorization;
-  if (anonFileRequestUpload) return;
-
   const authorization = req.headers.authorization;
+  const fileRequest = !!req.headers['x-zipline-file-request'];
+  if (upload && fileRequest && !authorization) return;
+
+  const final = path === '/api/upload' || req.headers['x-zipline-p-lastchunk'] === 'true';
+  const leanUpload = upload && (!final || !hasUploadWebhooks(fileRequest));
 
   if (authorization) {
     const token = parseUserToken(authorization);

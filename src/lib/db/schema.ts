@@ -97,6 +97,7 @@ export const zipline = pgTable(
     featuresImageCompression: boolean().default(true).notNull(),
     featuresRobotsTxt: boolean().default(true).notNull(),
     featuresHealthcheck: boolean().default(true).notNull(),
+    featuresFileRequests: boolean().default(true).notNull(),
     featuresUserRegistration: boolean().default(false).notNull(),
     featuresOauthRegistration: boolean().default(false).notNull(),
     featuresDeleteOnMaxViews: boolean().default(true).notNull(),

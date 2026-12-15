@@ -1,6 +1,5 @@
 import {
   createComponentPreviewHtml,
-  createFileRequestPreviewHtml,
   createNoPreviewHtml,
   defaultDiscordFileRequestComponentEmbed,
   isDiscordCrawler,
@@ -20,6 +19,7 @@ test('renders a component preview document with escaped fallback metadata', () =
   const component = '{"component":{"type":17,"components":[]}}';
   const html = createComponentPreviewHtml(
     'https://zipline.test/go/demo?x="unsafe"',
+    'Shortened URL',
     'https://example.com/?q="><script>alert(1)</script>',
     component,
   );
@@ -43,7 +43,7 @@ test('renders file request preview documents with escaped title, description, an
   });
   assert.ok(component);
 
-  const html = createFileRequestPreviewHtml(
+  const html = createComponentPreviewHtml(
     'https://zipline.test/request/assets',
     'Project <Assets>',
     'Send "photos" here',

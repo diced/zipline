@@ -1,4 +1,5 @@
 import type { Response } from '@/lib/api/response';
+import type { DiscordContent } from '@/lib/webhooks/discord';
 import {
   Button,
   Collapse,
@@ -18,7 +19,6 @@ import { useNavigate } from 'react-router-dom';
 import { settingsOnSubmit } from '../settingsOnSubmit';
 import useServerSettings from '../useServerSettings';
 
-type DiscordEmbed = Record<string, any>;
 type DiscordNotificationPrefix = 'discordOnUpload' | 'discordOnShorten' | 'discordOnFileRequest';
 
 export default function Discord() {
@@ -47,8 +47,8 @@ function DiscordNotificationSection({
 }) {
   const navigate = useNavigate();
   const { t } = useTranslation(['serverSettings', 'common']);
-  const settings = data.settings as Record<string, any>;
-  const embed = settings[`${prefix}Embed`] as DiscordEmbed | null;
+  const { settings } = data;
+  const embed = settings[`${prefix}Embed`] as NonNullable<DiscordContent>['embed'];
 
   const form = useForm({
     initialValues: {
@@ -72,46 +72,32 @@ function DiscordNotificationSection({
       [`${prefix}EmbedUrl`]: !!embed?.url,
     },
     enhanceGetInputProps: (payload) => ({
-      disabled: data.tampered.includes(payload.field) || false,
+      disabled: data.tampered.includes(payload.field),
     }),
   });
 
-  const onSubmit = async (values: Record<string, any>) => {
-    const sendValues: Record<string, any> = {
-      [`${prefix}WebhookUrl`]:
-        values[`${prefix}WebhookUrl`]?.trim() === '' ? null : values[`${prefix}WebhookUrl`]?.trim(),
-      [`${prefix}Username`]:
-        values[`${prefix}Username`]?.trim() === '' ? null : values[`${prefix}Username`]?.trim(),
-      [`${prefix}AvatarUrl`]:
-        values[`${prefix}AvatarUrl`]?.trim() === '' ? null : values[`${prefix}AvatarUrl`]?.trim(),
-      [`${prefix}Content`]:
-        values[`${prefix}Content`]?.trim() === '' ? null : values[`${prefix}Content`]?.trim(),
-    };
-
-    if (!values[`${prefix}Embed`]) {
-      sendValues[`${prefix}Embed`] = null;
-    } else {
-      sendValues[`${prefix}Embed`] = {
-        title: values[`${prefix}EmbedTitle`]?.trim() === '' ? null : values[`${prefix}EmbedTitle`]?.trim(),
-        description:
-          values[`${prefix}EmbedDescription`]?.trim() === ''
-            ? null
-            : values[`${prefix}EmbedDescription`]?.trim(),
-        footer: values[`${prefix}EmbedFooter`]?.trim() === '' ? null : values[`${prefix}EmbedFooter`]?.trim(),
-        color: values[`${prefix}EmbedColor`]?.trim() === '' ? null : values[`${prefix}EmbedColor`]?.trim(),
-        ...(includeMediaSwitches
-          ? {
-              thumbnail: values[`${prefix}EmbedThumbnail`],
-              imageOrVideo: values[`${prefix}EmbedImageOrVideo`],
-            }
-          : {}),
-        timestamp: values[`${prefix}EmbedTimestamp`],
-        url: values[`${prefix}EmbedUrl`],
-      };
-    }
-
-    return settingsOnSubmit(navigate, form)(sendValues);
-  };
+  const onSubmit = (values: Record<string, any>) =>
+    settingsOnSubmit(
+      navigate,
+      form,
+    )({
+      [`${prefix}WebhookUrl`]: values[`${prefix}WebhookUrl`].trim() || null,
+      [`${prefix}Username`]: values[`${prefix}Username`].trim() || null,
+      [`${prefix}AvatarUrl`]: values[`${prefix}AvatarUrl`].trim() || null,
+      [`${prefix}Content`]: values[`${prefix}Content`].trim() || null,
+      [`${prefix}Embed`]: values[`${prefix}Embed`]
+        ? {
+            title: values[`${prefix}EmbedTitle`].trim() || null,
+            description: values[`${prefix}EmbedDescription`].trim() || null,
+            footer: values[`${prefix}EmbedFooter`].trim() || null,
+            color: values[`${prefix}EmbedColor`].trim() || null,
+            thumbnail: values[`${prefix}EmbedThumbnail`],
+            imageOrVideo: values[`${prefix}EmbedImageOrVideo`],
+            timestamp: values[`${prefix}EmbedTimestamp`],
+            url: values[`${prefix}EmbedUrl`],
+          }
+        : null,
+    });
 
   return (
     <Paper withBorder p='sm'>
@@ -235,18 +221,15 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
     },
   });
 
-  const onSubmitMain = async (values: typeof formMain.values) => {
-    const sendValues: Record<string, any> = {};
-
-    sendValues.discordWebhookUrl =
-      values.discordWebhookUrl?.trim() === '' ? null : values.discordWebhookUrl?.trim();
-    sendValues.discordUsername =
-      values.discordUsername?.trim() === '' ? null : values.discordUsername?.trim();
-    sendValues.discordAvatarUrl =
-      values.discordAvatarUrl?.trim() === '' ? null : values.discordAvatarUrl?.trim();
-
-    return settingsOnSubmit(navigate, formMain)(sendValues);
-  };
+  const onSubmitMain = (values: typeof formMain.values) =>
+    settingsOnSubmit(
+      navigate,
+      formMain,
+    )({
+      discordWebhookUrl: values.discordWebhookUrl?.trim() || null,
+      discordUsername: values.discordUsername?.trim() || null,
+      discordAvatarUrl: values.discordAvatarUrl?.trim() || null,
+    });
 
   return (
     <>

@@ -12,6 +12,7 @@ const EXPORT_ITEMS = [
   'importExport.export.items.userTags',
   'importExport.export.items.files',
   'importExport.export.items.folders',
+  'importExport.export.items.fileRequests',
   'importExport.export.items.urls',
   'importExport.export.items.thumbnails',
   'importExport.export.items.invites',

@@ -6,6 +6,7 @@ import {
   discordFileRequestPreviewModeSchema,
   discordUrlPreviewModeSchema,
 } from '@/lib/discord';
+import { isValidFileRequestVanity } from '@/lib/fileRequestTypes';
 import { z } from 'zod';
 
 export type Export4 = z.infer<typeof export4Schema>;
@@ -177,6 +178,7 @@ export const export4Schema = z.object({
         views: z.number(),
         maxViews: z.number().nullish(),
         favorite: z.boolean(),
+        anonymous: z.boolean().optional(),
         password: z.string().nullish(),
         discordPreviewMode: discordFilePreviewModeSchema.nullish(),
         discordComponentEmbed: discordComponentEmbedSchema.nullish(),
@@ -190,7 +192,7 @@ export const export4Schema = z.object({
     fileRequests: z
       .array(
         z.object({
-          id: z.string(),
+          id: z.string().max(100).refine(isValidFileRequestVanity),
           createdAt: z.string().refine((date) => !isNaN(Date.parse(date)), 'Invalid date'),
           name: z.string(),
           vanity: z.string().nullish(),

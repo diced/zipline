@@ -221,6 +221,10 @@
       "label": "Healthcheck",
       "description": "Enables a healthcheck route for uptime monitoring. Requires a server restart."
     },
+    "fileRequests": {
+      "label": "File Requests",
+      "description": "Allow users to create file requests and receive uploads through public links. Disabling this keeps existing requests and files."
+    },
     "userRegistration": {
       "label": "User Registration",
       "description": "Allows users to register an account on the server."

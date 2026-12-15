@@ -2,7 +2,6 @@ import { useConfig } from '@/components/ConfigProvider';
 import DiscordComponentEmbedBuilder from '@/components/DiscordComponentEmbedBuilder';
 import FolderComboboxOptions from '@/components/folders/FolderComboboxOptions';
 import type { Response } from '@/lib/api/response';
-import { bytes } from '@/lib/bytes';
 import { useFolders } from '@/lib/client/hooks/useFolders';
 import {
   defaultDiscordFileRequestComponentEmbed,
@@ -53,9 +52,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { mutateFileRequests } from '../actions';
+import { formatRequestSize, parseRequestSize } from '../sizes';
 import type { FileRequest } from '../types';
-
-const MAX_SAFE_BYTES = Number.MAX_SAFE_INTEGER;
 
 type FormValues = {
   name: string;
@@ -83,56 +81,29 @@ type FormValues = {
 };
 
 function buildInitialValues(editing: FileRequest | null, initialFolderId: string | null): FormValues {
-  if (!editing) {
-    return {
-      name: '',
-      vanity: '',
-      description: '',
-      enabled: true,
-      showReceivedFiles: false,
-      allowUploaderInfo: false,
-      allowUploadOptions: true,
-      discordPreviewMode: 'default',
-      discordComponentEmbed: defaultDiscordFileRequestComponentEmbed(),
-      tagIds: [],
-      password: '',
-      removePassword: false,
-      expiresEnabled: false,
-      expiresAt: null,
-      maxFilesEnabled: false,
-      maxFiles: '',
-      storageLimitEnabled: false,
-      storageLimit: '',
-      closeSizeEnabled: false,
-      closeSize: '',
-      allowedTypes: [],
-      folderId: initialFolderId,
-    };
-  }
-
   return {
-    name: editing.name,
-    vanity: editing.vanity ?? '',
-    description: editing.description ?? '',
-    enabled: editing.enabled,
-    showReceivedFiles: editing.showReceivedFiles,
-    allowUploaderInfo: editing.allowUploaderInfo,
-    allowUploadOptions: editing.allowUploadOptions ?? true,
-    discordPreviewMode: editing.discordPreviewMode ?? 'default',
-    discordComponentEmbed: editing.discordComponentEmbed ?? defaultDiscordFileRequestComponentEmbed(),
-    tagIds: editing.tagIds ?? [],
+    name: editing?.name ?? '',
+    vanity: editing?.vanity ?? '',
+    description: editing?.description ?? '',
+    enabled: editing?.enabled ?? true,
+    showReceivedFiles: editing?.showReceivedFiles ?? false,
+    allowUploaderInfo: editing?.allowUploaderInfo ?? false,
+    allowUploadOptions: editing?.allowUploadOptions ?? true,
+    discordPreviewMode: editing?.discordPreviewMode ?? 'default',
+    discordComponentEmbed: editing?.discordComponentEmbed ?? defaultDiscordFileRequestComponentEmbed(),
+    tagIds: editing?.tagIds ?? [],
     password: '',
     removePassword: false,
-    expiresEnabled: editing.expiresAt !== null,
-    expiresAt: editing.expiresAt ? new Date(editing.expiresAt) : null,
-    maxFilesEnabled: editing.maxFiles !== null,
-    maxFiles: editing.maxFiles ?? '',
-    storageLimitEnabled: editing.maxBytes !== null,
-    storageLimit: editing.maxBytes ? bytes(editing.maxBytes) : '',
-    closeSizeEnabled: editing.closeAtBytes !== null,
-    closeSize: editing.closeAtBytes ? bytes(editing.closeAtBytes) : '',
-    allowedTypes: editing.allowedTypes,
-    folderId: editing.folderId,
+    expiresEnabled: editing?.expiresAt != null,
+    expiresAt: editing?.expiresAt ? new Date(editing.expiresAt) : null,
+    maxFilesEnabled: editing?.maxFiles != null,
+    maxFiles: editing?.maxFiles ?? '',
+    storageLimitEnabled: editing?.maxBytes != null,
+    storageLimit: formatRequestSize(editing?.maxBytes),
+    closeSizeEnabled: editing?.closeAtBytes != null,
+    closeSize: formatRequestSize(editing?.closeAtBytes),
+    allowedTypes: editing?.allowedTypes ?? [],
+    folderId: editing ? editing.folderId : initialFolderId,
   };
 }
 
@@ -211,23 +182,15 @@ function FileRequestForm({
       storageLimit: (value, values) => {
         if (!values.storageLimitEnabled) return null;
         if (!value.trim()) return t('form.limitRequired');
-        const total = bytes(value.trim());
-        if (!Number.isFinite(total) || total < 1 || total > MAX_SAFE_BYTES) return t('form.sizeTooLarge');
-        return null;
+        return parseRequestSize(value) === null ? t('form.sizeInvalid') : null;
       },
       closeSize: (value, values) => {
         if (!values.closeSizeEnabled) return null;
         if (!value.trim()) return t('form.limitRequired');
-        const closeBytes = bytes(value.trim());
-        if (!Number.isFinite(closeBytes) || closeBytes < 1 || closeBytes > MAX_SAFE_BYTES)
-          return t('form.sizeTooLarge');
-        if (
-          values.storageLimitEnabled &&
-          values.storageLimit.trim() !== '' &&
-          closeBytes > bytes(values.storageLimit.trim())
-        )
-          return t('form.closeSizeAboveLimit');
-        return null;
+        const closeBytes = parseRequestSize(value);
+        if (closeBytes === null) return t('form.sizeInvalid');
+        const limit = values.storageLimitEnabled ? parseRequestSize(values.storageLimit) : null;
+        return limit !== null && closeBytes > limit ? t('form.closeSizeAboveLimit') : null;
       },
       expiresAt: (value, values) => {
         if (!values.expiresEnabled) return null;
@@ -273,12 +236,8 @@ function FileRequestForm({
           ? expiresDate.toISOString()
           : null,
       maxFiles: values.maxFilesEnabled && values.maxFiles !== '' ? Number(values.maxFiles) : null,
-      maxBytes:
-        values.storageLimitEnabled && values.storageLimit.trim() !== ''
-          ? bytes(values.storageLimit.trim())
-          : null,
-      closeAtBytes:
-        values.closeSizeEnabled && values.closeSize.trim() !== '' ? bytes(values.closeSize.trim()) : null,
+      maxBytes: values.storageLimitEnabled ? parseRequestSize(values.storageLimit) : null,
+      closeAtBytes: values.closeSizeEnabled ? parseRequestSize(values.closeSize) : null,
       allowedTypes: values.allowedTypes.map((value) => value.trim()).filter(Boolean),
       folderId: values.folderId || null,
       ...(values.removePassword ? { password: null } : values.password ? { password: values.password } : {}),
@@ -312,6 +271,7 @@ function FileRequestForm({
             label={t('form.name')}
             placeholder={t('form.namePlaceholder')}
             leftSection={<IconTextCaption size='1rem' />}
+            maxLength={120}
             {...form.getInputProps('name')}
           />
 
@@ -373,6 +333,7 @@ function FileRequestForm({
             label={t('form.vanity')}
             placeholder={t('form.vanityPlaceholder')}
             leftSection={<IconLink size='1rem' />}
+            maxLength={100}
             {...form.getInputProps('vanity')}
           />
           <Text c='dimmed' size='xs' mt={4}>
@@ -386,6 +347,7 @@ function FileRequestForm({
           autosize
           minRows={2}
           maxRows={4}
+          maxLength={2000}
           {...form.getInputProps('description')}
         />
 
@@ -490,6 +452,7 @@ function FileRequestForm({
             leftSection={<IconFilter size='1rem' />}
             splitChars={[',', ' ']}
             clearable
+            maxTags={50}
             {...form.getInputProps('allowedTypes')}
           />
 
@@ -501,6 +464,7 @@ function FileRequestForm({
             data={(userTags ?? []).map((tag) => ({ value: tag.id, label: tag.name }))}
             searchable
             clearable
+            maxValues={50}
             {...form.getInputProps('tagIds')}
           />
 
@@ -511,6 +475,7 @@ function FileRequestForm({
               leftSection={<IconKey size='1rem' />}
               autoComplete='off'
               disabled={form.values.removePassword}
+              maxLength={256}
               {...form.getInputProps('password')}
             />
             {editing?.passwordProtected && (
@@ -571,7 +536,7 @@ function FileRequestForm({
           <DiscordComponentEmbedBuilder
             key={editing?.id ?? 'new'}
             value={form.values.discordComponentEmbed}
-            context='url'
+            context='fileRequest'
             showEnabledToggle={false}
             onChange={(value) => form.setFieldValue('discordComponentEmbed', { ...value, enabled: true })}
           />

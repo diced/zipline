@@ -1,3 +1,4 @@
+import { useConfig } from '@/components/ConfigProvider';
 import RelativeDate from '@/components/RelativeDate';
 import { Response } from '@/lib/api/response';
 import { Folder } from '@/lib/db/models/folder';
@@ -46,6 +47,7 @@ function FolderDotsMenu({
   setEditNameOpen: (folder: Folder) => void;
 }) {
   const { t } = useTranslation(['folders', 'common']);
+  const config = useConfig();
   const navigate = useNavigate();
   const [opened, setOpened] = useState(false);
 
@@ -89,15 +91,17 @@ function FolderDotsMenu({
         >
           {folder.public ? t('menu.makePrivate') : t('menu.makePublic')}
         </Menu.Item>
-        <Menu.Item
-          leftSection={<IconFileArrowRight size='1rem' />}
-          onClick={withoutPropagation(() => {
-            setOpened(false);
-            navigate(`/dashboard/requests?folder=${folder.id}`);
-          })}
-        >
-          {t('menu.createFileRequest')}
-        </Menu.Item>
+        {config.features.fileRequests && (
+          <Menu.Item
+            leftSection={<IconFileArrowRight size='1rem' />}
+            onClick={withoutPropagation(() => {
+              setOpened(false);
+              navigate(`/dashboard/requests?folder=${folder.id}`);
+            })}
+          >
+            {t('menu.createFileRequest')}
+          </Menu.Item>
+        )}
         <Menu.Item
           leftSection={<IconPencil size='1rem' />}
           onClick={withoutPropagation(() => setEditNameOpen(folder))}

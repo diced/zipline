@@ -2,6 +2,7 @@ import { useConfig } from '@/components/ConfigProvider';
 import GridTableSwitcher from '@/components/GridTableSwitcher';
 import QRCodeModal from '@/components/QRCodeModal';
 import { useViewStore } from '@/lib/client/store/view';
+import { getFileRequestStatus } from '@/lib/fileRequestTypes';
 import { Alert, Button, Group, SegmentedControl, Stack, Text, TextInput, Title } from '@mantine/core';
 import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
@@ -10,7 +11,8 @@ import { useSearchParams } from 'react-router-dom';
 import useSWR from 'swr';
 import FileRequestModal from './modals/FileRequestModal';
 import ViewRequestFilesModal from './modals/ViewRequestFilesModal';
-import { type FileRequest, type FileRequestList, getFileRequestPath, getFileRequestStatus } from './types';
+import { type FileRequest, type FileRequestList, getFileRequestPath } from './types';
+import { useRequestTime } from './useRequestTime';
 import FileRequestGridView from './views/FileRequestGridView';
 import FileRequestTableView from './views/FileRequestTableView';
 
@@ -29,7 +31,7 @@ export default function DashboardFileRequests() {
   const [qrRequest, setQrRequest] = useState<FileRequest | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [now] = useState(() => new Date());
+  const now = useRequestTime(data ?? []);
 
   const isModalOpen = modalOpen || !!preselectedFolderParam;
 
@@ -84,7 +86,7 @@ export default function DashboardFileRequests() {
       <FileRequestModal
         opened={isModalOpen}
         editing={editing}
-        initialFolderId={editing ? editing.folderId : preselectedFolderParam}
+        initialFolderId={preselectedFolderParam}
         onClose={closeModal}
       />
 

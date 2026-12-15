@@ -67,7 +67,7 @@
     "vanityInvalid": "Use only letters, numbers, hyphens, and underscores",
     "limitRequired": "Enter a limit or turn this condition off",
     "maxFilesRange": "Enter a number between 1 and 1000",
-    "sizeTooLarge": "Size exceeds the maximum allowed limit",
+    "sizeInvalid": "Enter a positive size below 8 PB, such as 500 MB or 1.5 GB",
     "closeSizeAboveLimit": "The closing size must be at or below the storage limit",
     "expirationRequired": "Choose a closing date or turn this condition off",
     "expirationFuture": "Expiration must be in the future",
@@ -151,6 +151,7 @@
   "public": {
     "pageTitle": "Upload files to {{name}}",
     "uploadTitle": "Choose files to send",
+    "optionsDescription": "These options apply to all files you send through this request.",
     "filesReceived": "Files received",
     "sizeReceived": "Storage used",
     "acceptedTypes": "Accepted types",

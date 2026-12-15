@@ -1,0 +1,1 @@
+ALTER TABLE "Zipline" ADD COLUMN "featuresFileRequests" boolean DEFAULT true NOT NULL;

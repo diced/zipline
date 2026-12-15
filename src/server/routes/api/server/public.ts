@@ -26,6 +26,7 @@ const publicConfigSchema = z.object({
     tos: z.boolean(),
   }),
   features: z.object({
+    fileRequests: z.boolean(),
     oauthRegistration: z.boolean(),
     userRegistration: z.boolean(),
     metrics: z
@@ -38,15 +39,16 @@ const publicConfigSchema = z.object({
     passkeys: z.boolean(),
   }),
   tos: z.string().nullable().optional(),
-  files: z.object({
-    maxFileSize: z.string(),
-    defaultFormat: configSchema.shape.files.shape.defaultFormat,
-    maxExpiration: z.string().nullable().optional(),
-    extensionlessUrls: z.boolean().optional(),
+  files: configSchema.shape.files.pick({
+    maxFileSize: true,
+    maxFilesPerUpload: true,
+    defaultFormat: true,
+    defaultCompressionFormat: true,
+    defaultExpiration: true,
+    maxExpiration: true,
+    extensionlessUrls: true,
   }),
-  fileRequests: z.object({
-    route: z.string(),
-  }),
+  fileRequests: configSchema.shape.fileRequests,
   chunks: configSchema.shape.chunks,
   firstSetup: z.boolean(),
   domains: z.array(z.string()).optional(),
@@ -83,6 +85,7 @@ export default typedPlugin(
             tos: config.website.tos !== undefined,
           },
           features: {
+            fileRequests: config.features.fileRequests,
             oauthRegistration: config.features.oauthRegistration,
             userRegistration: config.features.userRegistration,
           },
@@ -95,13 +98,14 @@ export default typedPlugin(
           },
           files: {
             maxFileSize: config.files.maxFileSize,
+            maxFilesPerUpload: config.files.maxFilesPerUpload,
             defaultFormat: config.files.defaultFormat,
+            defaultCompressionFormat: config.files.defaultCompressionFormat,
+            defaultExpiration: config.files.defaultExpiration,
             maxExpiration: config.files.maxExpiration,
             extensionlessUrls: config.files.extensionlessUrls,
           },
-          fileRequests: {
-            route: config.fileRequests.route,
-          },
+          fileRequests: config.fileRequests,
           chunks: config.chunks,
           firstSetup: zipline.firstSetup,
           domains: config.domains,

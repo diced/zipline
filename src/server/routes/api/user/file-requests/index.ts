@@ -5,28 +5,29 @@ import {
   fileRequestIdentifierExists,
   fileRequestSchema,
   listFileRequests,
-  normalizeAllowedTypes,
   type FileRequest,
 } from '@/lib/db/models/fileRequest';
-import { getFolderMetadata } from '@/lib/db/models/folder';
+import { getOwnedFolder } from '@/lib/db/models/folder';
+import type { User } from '@/lib/db/models/user';
 import { fileRequests, tags } from '@/lib/db/schema';
-import { and, eq, inArray } from 'drizzle-orm';
 import {
   discordComponentEmbedSchema,
   discordFileRequestPreviewModeSchema,
   validateDiscordFileRequestPreview,
 } from '@/lib/discord';
-import { isValidFileRequestVanity } from '@/lib/fileRequestTypes';
+import { isValidFileRequestVanity, normalizeAllowedTypes } from '@/lib/fileRequestTypes';
 import { log } from '@/lib/logger';
 import { zStringTrimmed } from '@/lib/validation';
+import { fileRequestsMiddleware } from '@/server/middleware/fileRequests';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 export type ApiUserFileRequestsResponse = FileRequest[] | FileRequest;
 
 export const fileRequestInputSchema = z.object({
-  name: zStringTrimmed.min(1).max(120),
+  name: zStringTrimmed.max(120),
   vanity: z
     .string()
     .trim()
@@ -35,9 +36,14 @@ export const fileRequestInputSchema = z.object({
       (str) => str === '' || isValidFileRequestVanity(str),
       'Vanity can only contain letters, numbers, hyphens, and underscores.',
     )
-    .transform((str) => (str === '' ? null : str))
+    .transform((str) => str || null)
     .nullish(),
-  description: z.string().trim().max(2000).nullish(),
+  description: z
+    .string()
+    .trim()
+    .max(2000)
+    .transform((str) => str || null)
+    .nullish(),
   enabled: z.boolean().optional(),
   showReceivedFiles: z.boolean().optional(),
   allowUploaderInfo: z.boolean().optional(),
@@ -53,20 +59,69 @@ export const fileRequestInputSchema = z.object({
   allowedTypes: z
     .array(z.string().max(120))
     .max(50)
-    .refine((types) => {
-      const normalized = normalizeAllowedTypes(types);
-      return (
-        normalized.length <= 50 &&
-        normalized.every(
+    .transform(normalizeAllowedTypes)
+    .refine(
+      (types) =>
+        types.length <= 50 &&
+        types.every(
           (type) =>
             /^[a-z0-9][a-z0-9+_-]*$/.test(type) ||
             /^[a-z0-9][a-z0-9.+-]*\/(?:\*|[a-z0-9][a-z0-9.+-]*)$/.test(type),
-        )
-      );
-    }, 'Allowed types must be file extensions or MIME types.')
+        ),
+      'Allowed types must be file extensions or MIME types.',
+    )
     .optional(),
-  folderId: z.string().nullish(),
+  folderId: zStringTrimmed.nullish(),
 });
+
+export async function prepareFileRequest(
+  input: Partial<z.infer<typeof fileRequestInputSchema>>,
+  user: User,
+  current?: Pick<
+    FileRequest,
+    | 'id'
+    | 'vanity'
+    | 'expiresAt'
+    | 'maxBytes'
+    | 'closeAtBytes'
+    | 'discordPreviewMode'
+    | 'discordComponentEmbed'
+  >,
+) {
+  const { maxBytes, closeAtBytes, discordPreviewMode, discordComponentEmbed } = { ...current, ...input };
+  if (maxBytes && closeAtBytes && closeAtBytes > maxBytes)
+    throw new ApiError(1000, 'The storage closing size cannot exceed the storage limit.');
+  if (
+    input.expiresAt &&
+    input.expiresAt.getTime() !== current?.expiresAt?.getTime() &&
+    input.expiresAt <= new Date()
+  )
+    throw new ApiError(1000, 'Expiration must be in the future.');
+
+  validateDiscordFileRequestPreview(discordPreviewMode, discordComponentEmbed, user);
+
+  if (input.folderId && !(await getOwnedFolder(input.folderId, user.id))) throw new ApiError(4001);
+  if (
+    input.vanity &&
+    input.vanity !== current?.vanity &&
+    (await fileRequestIdentifierExists(input.vanity, current?.id))
+  )
+    throw new ApiError(1042);
+
+  const data = { ...input };
+  if (discordPreviewMode !== 'components' && discordComponentEmbed) data.discordComponentEmbed = null;
+  if (input.tagIds?.length) {
+    const owned = await db
+      .select({ id: tags.id })
+      .from(tags)
+      .where(and(eq(tags.userId, user.id), inArray(tags.id, input.tagIds)));
+    data.tagIds = owned.map((tag) => tag.id);
+  }
+  if (input.password !== undefined)
+    data.password = input.password ? await hashPassword(input.password) : null;
+
+  return data;
+}
 
 const logger = log('api').c('user').c('file-requests');
 export const PATH = '/api/user/file-requests';
@@ -81,7 +136,7 @@ export default typedPlugin(
           response: { 200: z.array(fileRequestSchema) },
           tags: ['auth'],
         },
-        preHandler: [userMiddleware],
+        preHandler: [userMiddleware, fileRequestsMiddleware],
       },
       async (req, res) => res.send(await listFileRequests(req.user.id)),
     );
@@ -95,60 +150,13 @@ export default typedPlugin(
           response: { 200: fileRequestSchema },
           tags: ['auth'],
         },
-        preHandler: [userMiddleware],
+        preHandler: [userMiddleware, fileRequestsMiddleware],
       },
       async (req, res) => {
-        if (req.body.expiresAt && req.body.expiresAt <= new Date())
-          throw new ApiError(1000, 'Expiration must be in the future.');
-        if (req.body.maxBytes && req.body.closeAtBytes && req.body.closeAtBytes > req.body.maxBytes)
-          throw new ApiError(1000, 'The storage closing size cannot exceed the storage limit.');
-
-        if (req.body.folderId) {
-          const folder = await getFolderMetadata(req.body.folderId);
-          if (!folder || folder.userId !== req.user.id) throw new ApiError(4001);
-        }
-
-        if (req.body.vanity && (await fileRequestIdentifierExists(req.body.vanity))) throw new ApiError(1042);
-
-        validateDiscordFileRequestPreview(
-          req.body.discordPreviewMode,
-          req.body.discordComponentEmbed,
-          req.user,
-        );
-
-        const requestedTagIds = [...new Set(req.body.tagIds ?? [])];
-        const validTagIds = requestedTagIds.length
-          ? (
-              await db
-                .select({ id: tags.id })
-                .from(tags)
-                .where(and(inArray(tags.id, requestedTagIds), eq(tags.userId, req.user.id)))
-            ).map((tag) => tag.id)
-          : [];
-
+        const data = await prepareFileRequest(req.body, req.user);
         const [created] = await db
           .insert(fileRequests)
-          .values({
-            userId: req.user.id,
-            name: req.body.name,
-            vanity: req.body.vanity ?? null,
-            description: req.body.description || null,
-            enabled: req.body.enabled ?? true,
-            showReceivedFiles: req.body.showReceivedFiles ?? false,
-            allowUploaderInfo: req.body.allowUploaderInfo ?? false,
-            allowUploadOptions: req.body.allowUploadOptions ?? true,
-            discordPreviewMode: req.body.discordPreviewMode ?? 'default',
-            discordComponentEmbed:
-              req.body.discordPreviewMode === 'components' ? (req.body.discordComponentEmbed ?? null) : null,
-            password: req.body.password ? await hashPassword(req.body.password) : null,
-            expiresAt: req.body.expiresAt,
-            maxFiles: req.body.maxFiles,
-            maxBytes: req.body.maxBytes,
-            closeAtBytes: req.body.closeAtBytes,
-            allowedTypes: normalizeAllowedTypes(req.body.allowedTypes ?? []),
-            tagIds: validTagIds,
-            folderId: req.body.folderId,
-          })
+          .values({ ...data, userId: req.user.id, name: req.body.name })
           .returning({ id: fileRequests.id });
         if (!created) throw new ApiError(9005);
 

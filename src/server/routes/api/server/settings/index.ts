@@ -7,6 +7,7 @@ import { safeConfig } from '@/lib/config/safe';
 import {
   schema as configSchema,
   discordContent,
+  fileRequestsRouteSchema,
   MIME_REGEX,
   trustedProxiesSchema,
 } from '@/lib/config/validate';
@@ -211,24 +212,12 @@ export default typedPlugin(
               ),
             urlsLength: z.number().int().min(1).max(64),
 
-            fileRequestsRoute: z
-              .string()
-              .trim()
-              .toLowerCase()
-              .regex(
-                /^\/[a-z0-9_-]+$/,
-                'File requests route must be a single path segment starting with / (e.g. /request)',
-              )
-              .refine(
-                (value) =>
-                  value !== '/folder' &&
-                  !RESERVED_ROUTES.some((route) => value === route || value.startsWith(`${route}/`)),
-                'Provided route is reserved',
-              ),
+            fileRequestsRoute: fileRequestsRouteSchema,
 
             featuresImageCompression: z.boolean(),
             featuresRobotsTxt: z.boolean(),
             featuresHealthcheck: z.boolean(),
+            featuresFileRequests: z.boolean(),
             featuresUserRegistration: z.boolean(),
             featuresOauthRegistration: z.boolean(),
             featuresDeleteOnMaxViews: z.boolean(),

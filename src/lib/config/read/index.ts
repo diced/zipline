@@ -63,6 +63,7 @@ export const rawConfig: any = {
     imageCompression: undefined,
     robotsTxt: undefined,
     healthcheck: undefined,
+    fileRequests: undefined,
     invites: undefined,
     userRegistration: undefined,
     oauthRegistration: undefined,

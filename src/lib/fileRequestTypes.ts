@@ -1,4 +1,19 @@
+import type { FileRequest } from './db/models/fileRequest';
+
 export const FILE_REQUEST_VANITY_REGEX = /^[a-zA-Z0-9_-]+$/;
+
+export function getFileRequestStatus(
+  request: Pick<
+    FileRequest,
+    'enabled' | 'expiresAt' | 'maxFiles' | 'closeAtBytes' | 'receivedFiles' | 'receivedBytes'
+  >,
+  now = new Date(),
+) {
+  if (request.expiresAt && new Date(request.expiresAt) <= now) return 'expired';
+  if (request.maxFiles !== null && request.receivedFiles >= request.maxFiles) return 'full';
+  if (request.closeAtBytes !== null && request.receivedBytes >= request.closeAtBytes) return 'full';
+  return request.enabled ? 'open' : 'closed';
+}
 
 export function isValidFileRequestVanity(value: string) {
   return FILE_REQUEST_VANITY_REGEX.test(value);

@@ -5,6 +5,7 @@ import { ParsedConfig } from './read';
 import { PROP_TO_ENV } from './read/env';
 import { checkOutput, COMPRESS_TYPES } from '../compress';
 import { MAX_INT32 } from '../primitive';
+import { RESERVED_ROUTES } from '../reservedRoutes';
 import ms, { StringValue } from 'ms';
 
 declare global {
@@ -106,6 +107,19 @@ export const discordContent = z
 
 export const trustedProxiesSchema = z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]));
 
+export const fileRequestsRouteSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(
+    /^\/[a-z0-9_-]+$/,
+    'File requests route must be a single path segment starting with / (e.g. /request)',
+  )
+  .refine(
+    (value) => value !== '/folder' && !RESERVED_ROUTES.some((route) => value === route),
+    'Provided route is reserved',
+  );
+
 const configSchema = z.object({
   core: z.object({
     port: z.number().default(3000),
@@ -201,15 +215,7 @@ const configSchema = z.object({
     length: z.number().default(6),
   }),
   fileRequests: z.object({
-    route: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .regex(
-        /^\/[a-z0-9_-]+$/,
-        'File requests route must be a single path segment starting with / (e.g. /request)',
-      )
-      .default('/request'),
+    route: fileRequestsRouteSchema.default('/request'),
   }),
   datasource: z
     .object({
@@ -258,6 +264,7 @@ const configSchema = z.object({
     imageCompression: z.boolean().default(true),
     robotsTxt: z.boolean().default(false),
     healthcheck: z.boolean().default(true),
+    fileRequests: z.boolean().default(true),
     userRegistration: z.boolean().default(false),
     oauthRegistration: z.boolean().default(false),
     deleteOnMaxViews: z.boolean().default(true),

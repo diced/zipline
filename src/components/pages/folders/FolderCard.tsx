@@ -1,3 +1,4 @@
+import { useConfig } from '@/components/ConfigProvider';
 import RelativeDate from '@/components/RelativeDate';
 import { Folder } from '@/lib/db/models/folder';
 import { ActionIcon, Anchor, Card, Group, Menu, Stack, Text } from '@mantine/core';
@@ -33,6 +34,7 @@ export default function FolderCard({
   onNavigate?: (folderId: string | null) => void;
 }) {
   const { t } = useTranslation(['folders', 'common']);
+  const config = useConfig();
   const clipboard = useClipboard();
   const navigate = useNavigate();
 
@@ -106,12 +108,14 @@ export default function FolderCard({
                 >
                   {folder.public ? t('menu.makePrivate') : t('menu.makePublic')}
                 </Menu.Item>
-                <Menu.Item
-                  leftSection={<IconFileArrowRight size='1rem' />}
-                  onClick={withoutPropagation(() => navigate(`/dashboard/requests?folder=${folder.id}`))}
-                >
-                  {t('menu.createFileRequest')}
-                </Menu.Item>
+                {config.features.fileRequests && (
+                  <Menu.Item
+                    leftSection={<IconFileArrowRight size='1rem' />}
+                    onClick={withoutPropagation(() => navigate(`/dashboard/requests?folder=${folder.id}`))}
+                  >
+                    {t('menu.createFileRequest')}
+                  </Menu.Item>
+                )}
                 <Menu.Item
                   leftSection={<IconPencil size='1rem' />}
                   onClick={withoutPropagation(() => setEditOpen(true))}

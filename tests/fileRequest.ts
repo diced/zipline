@@ -1,5 +1,10 @@
-import { fileRequestAccepts, fileRequestIsOpen, normalizeAllowedTypes } from '@/lib/db/models/fileRequest';
-import { isValidFileRequestVanity } from '@/lib/fileRequestTypes';
+import { formatPublicFiles } from '@/lib/db/models/file';
+import {
+  fileRequestAccepts,
+  getFileRequestStatus,
+  isValidFileRequestVanity,
+  normalizeAllowedTypes,
+} from '@/lib/fileRequestTypes';
 import { parseContent } from '@/lib/webhooks/discord';
 import type { Config } from '@/lib/config/validate';
 import assert from 'node:assert/strict';
@@ -59,81 +64,33 @@ test('file request type rules match extensions, exact MIME types, and MIME group
   assert.equal(fileRequestAccepts('application/octet-stream', 'README', []), true);
 });
 
-test('storage caps do not close file requests', () => {
-  assert.equal(
-    fileRequestIsOpen({
-      enabled: true,
-      expiresAt: null,
-      maxFiles: null,
-      maxBytes: 10 * 1024 ** 3,
-      closeAtBytes: null,
-      receivedFiles: 3,
-      receivedBytes: 10 * 1024 ** 3,
-    }),
-    true,
-  );
+test('public listings remove uploader details and only show the requested folder', () => {
+  const file = { folderId: 'folder', uploaderName: 'Sam', uploaderNote: 'My note' };
+  const details = { uploaderName: null, uploaderNote: null };
+  assert.deepEqual(formatPublicFiles([file]), [{ folderId: null, ...details }]);
+  assert.deepEqual(formatPublicFiles([file], 'folder'), [{ folderId: 'folder', ...details }]);
+  assert.equal(file.uploaderName, 'Sam');
 });
 
-test('storage closing thresholds close file requests', () => {
-  assert.equal(
-    fileRequestIsOpen({
-      enabled: true,
-      expiresAt: null,
-      maxFiles: null,
-      maxBytes: null,
-      closeAtBytes: 10 * 1024 ** 3,
-      receivedFiles: 3,
-      receivedBytes: 10 * 1024 ** 3,
-    }),
-    false,
-  );
+const request = {
+  enabled: true,
+  expiresAt: null,
+  maxFiles: null,
+  maxBytes: 1025,
+  closeAtBytes: null,
+  receivedFiles: 3,
+  receivedBytes: 1025,
+};
+
+test('storage caps only close a request when a closing threshold is set', () => {
+  assert.equal(getFileRequestStatus(request), 'open');
+  assert.equal(getFileRequestStatus({ ...request, closeAtBytes: 1025 }), 'full');
+  assert.equal(getFileRequestStatus({ ...request, closeAtBytes: 1024 }), 'full');
 });
 
-test('file count, expiration, and disabled flag close file requests', () => {
+test('request status reflects count, expiration, and disabled state', () => {
   const now = new Date('2026-11-21T12:00:00Z');
-  assert.equal(
-    fileRequestIsOpen(
-      {
-        enabled: true,
-        expiresAt: null,
-        maxFiles: 5,
-        maxBytes: null,
-        closeAtBytes: null,
-        receivedFiles: 5,
-        receivedBytes: 0,
-      },
-      now,
-    ),
-    false,
-  );
-  assert.equal(
-    fileRequestIsOpen(
-      {
-        enabled: true,
-        expiresAt: new Date('2026-11-21T11:59:59Z'),
-        maxFiles: null,
-        maxBytes: null,
-        closeAtBytes: null,
-        receivedFiles: 0,
-        receivedBytes: 0,
-      },
-      now,
-    ),
-    false,
-  );
-  assert.equal(
-    fileRequestIsOpen(
-      {
-        enabled: false,
-        expiresAt: null,
-        maxFiles: null,
-        maxBytes: null,
-        closeAtBytes: null,
-        receivedFiles: 0,
-        receivedBytes: 0,
-      },
-      now,
-    ),
-    false,
-  );
+  assert.equal(getFileRequestStatus({ ...request, maxFiles: 3 }), 'full');
+  assert.equal(getFileRequestStatus({ ...request, expiresAt: now }, now), 'expired');
+  assert.equal(getFileRequestStatus({ ...request, enabled: false }), 'closed');
 });

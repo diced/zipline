@@ -127,6 +127,7 @@ const buildNavLinks = (t: TFunction<['layout', 'common', 'serverSettings']>): Na
     icon: <IconFileArrowRight size='1rem' />,
     active: (path: string) => path === '/dashboard/requests',
     href: '/dashboard/requests',
+    if: (_, config) => config.features.fileRequests,
   },
   {
     label: t('nav.administrator'),

@@ -461,23 +461,12 @@ export function createNoPreviewHtml() {
 }
 
 export function createComponentPreviewHtml(
-  shortUrl: string,
-  destination: string,
-  componentEmbed: string | null,
-) {
-  const safeUrl = encode(shortUrl, { useNamedReferences: false });
-  const safeDestination = encode(destination, { useNamedReferences: false });
-
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta property="og:title" content="Shortened URL"><meta property="og:description" content="${safeDestination}"><meta property="og:url" content="${safeUrl}">${componentEmbed ? `<script id="discord:component-embed" type="application/json">${componentEmbed}</script>` : ''}</head><body></body></html>`;
-}
-
-export function createFileRequestPreviewHtml(
-  requestUrl: string,
+  url: string,
   title: string,
   description: string,
   componentEmbed: string | null,
 ) {
-  const safeUrl = encode(requestUrl, { useNamedReferences: false });
+  const safeUrl = encode(url, { useNamedReferences: false });
   const safeTitle = encode(title, { useNamedReferences: false });
   const safeDescription = encode(description, { useNamedReferences: false });
 

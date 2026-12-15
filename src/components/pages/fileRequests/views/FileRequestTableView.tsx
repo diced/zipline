@@ -1,25 +1,16 @@
 import { useConfig } from '@/components/ConfigProvider';
 import RelativeDate from '@/components/RelativeDate';
 import { bytes } from '@/lib/bytes';
-import { ActionIcon, Anchor, Badge, Box, Group, Menu, Text, Tooltip } from '@mantine/core';
+import { getFileRequestStatus } from '@/lib/fileRequestTypes';
+import { ActionIcon, Anchor, Badge, Box, Group, Text, Tooltip } from '@mantine/core';
 import { useClipboard } from '@mantine/hooks';
-import {
-  IconCopy,
-  IconDots,
-  IconExternalLink,
-  IconFiles,
-  IconFileZip,
-  IconPencil,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconQrcode,
-  IconTrashFilled,
-} from '@tabler/icons-react';
+import { IconCopy, IconPencil, IconQrcode } from '@tabler/icons-react';
 import { DataTable, DataTableSortStatus } from 'mantine-datatable';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { copyFileRequestUrl, deleteFileRequest, toggleFileRequestEnabled } from '../actions';
-import { type FileRequest, getFileRequestPath, getFileRequestStatus } from '../types';
+import { copyFileRequestUrl } from '../actions';
+import FileRequestMenu from '../FileRequestMenu';
+import { type FileRequest, getFileRequestPath } from '../types';
 
 export default function FileRequestTableView({
   requests,
@@ -134,10 +125,7 @@ export default function FileRequestTableView({
             title: t('receivedSize'),
             sortable: true,
             render: (request) => {
-              const limit =
-                request.maxBytes && request.closeAtBytes
-                  ? Math.min(request.maxBytes, request.closeAtBytes)
-                  : (request.maxBytes ?? request.closeAtBytes);
+              const limit = request.closeAtBytes ?? request.maxBytes;
               return limit !== null
                 ? `${bytes(request.receivedBytes)} / ${bytes(limit)}`
                 : bytes(request.receivedBytes);
@@ -159,81 +147,30 @@ export default function FileRequestTableView({
             accessor: 'actions',
             title: '',
             textAlign: 'right',
-            render: (request) => {
-              const path = getFileRequestPath(request, route);
-              const canViewFiles = request.receivedFiles > 0;
-
-              return (
-                <Group gap='xs' justify='right' wrap='nowrap' onClick={(e) => e.stopPropagation()}>
-                  <Tooltip label={t('copy')}>
-                    <ActionIcon onClick={() => copyFileRequestUrl(request, route, clipboard)}>
-                      <IconCopy size='1rem' />
-                    </ActionIcon>
-                  </Tooltip>
-                  <Tooltip label={t('qrCode')}>
-                    <ActionIcon onClick={() => onShowQr(request)}>
-                      <IconQrcode size='1rem' />
-                    </ActionIcon>
-                  </Tooltip>
-                  <Tooltip label={t('common:actions.edit')}>
-                    <ActionIcon onClick={() => onEdit(request)}>
-                      <IconPencil size='1rem' />
-                    </ActionIcon>
-                  </Tooltip>
-                  <Menu withinPortal position='bottom-end' shadow='sm'>
-                    <Menu.Target>
-                      <ActionIcon>
-                        <IconDots size='1rem' />
-                      </ActionIcon>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      {canViewFiles && (
-                        <Menu.Item
-                          leftSection={<IconFiles size='1rem' />}
-                          onClick={() => onViewFiles(request)}
-                        >
-                          {t('menu.viewFiles')}
-                        </Menu.Item>
-                      )}
-                      {canViewFiles && (
-                        <Menu.Item
-                          leftSection={<IconFileZip size='1rem' />}
-                          component='a'
-                          href={`/api/file-request/${request.id}/export`}
-                          target='_blank'
-                        >
-                          {t('downloadZip')}
-                        </Menu.Item>
-                      )}
-                      <Menu.Item
-                        leftSection={<IconExternalLink size='1rem' />}
-                        component='a'
-                        href={path}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                      >
-                        {t('openLink')}
-                      </Menu.Item>
-                      <Menu.Item
-                        leftSection={
-                          request.enabled ? <IconPlayerPause size='1rem' /> : <IconPlayerPlay size='1rem' />
-                        }
-                        onClick={() => void toggleFileRequestEnabled(request)}
-                      >
-                        {t(request.enabled ? 'pause' : 'resume')}
-                      </Menu.Item>
-                      <Menu.Item
-                        leftSection={<IconTrashFilled size='1rem' />}
-                        color='red'
-                        onClick={() => deleteFileRequest(request)}
-                      >
-                        {t('common:actions.delete')}
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                </Group>
-              );
-            },
+            render: (request) => (
+              <Group gap='xs' justify='right' wrap='nowrap' onClick={(e) => e.stopPropagation()}>
+                <Tooltip label={t('copy')}>
+                  <ActionIcon onClick={() => copyFileRequestUrl(request, route, clipboard)}>
+                    <IconCopy size='1rem' />
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label={t('qrCode')}>
+                  <ActionIcon onClick={() => onShowQr(request)}>
+                    <IconQrcode size='1rem' />
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label={t('common:actions.edit')}>
+                  <ActionIcon onClick={() => onEdit(request)}>
+                    <IconPencil size='1rem' />
+                  </ActionIcon>
+                </Tooltip>
+                <FileRequestMenu
+                  request={request}
+                  path={getFileRequestPath(request, route)}
+                  onViewFiles={onViewFiles}
+                />
+              </Group>
+            ),
           },
         ]}
         sortStatus={sortStatus}

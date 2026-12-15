@@ -3,6 +3,8 @@ import { bytes } from '@/lib/bytes';
 import {
   defaultEphemeralOptions,
   defaultUploadOptions,
+  uploadOptionsState,
+  type UploadOptionsStore,
   useUploadOptionsStore,
 } from '@/lib/client/store/uploadOptions';
 import { uploadFileBatch } from '@/lib/client/upload/files';
@@ -12,9 +14,12 @@ import { useClipboard } from '@mantine/hooks';
 import { showNotification } from '@mantine/notifications';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { createStore, type StoreApi } from 'zustand';
 
 type FileUploadContextType = {
   files: File[];
+  requestOptions?: StoreApi<UploadOptionsStore>;
+  hideOptions: boolean;
   setFiles: React.Dispatch<React.SetStateAction<File[]>>;
   progress: UploadProgress;
   loading: boolean;
@@ -32,12 +37,10 @@ export function useFileUpload() {
 
 export default function FileUploadProvider({
   children,
-  folder,
   fileRequest,
   onUploadComplete,
 }: {
   children: React.ReactNode;
-  folder?: string;
   fileRequest?: {
     id: string;
     token?: string;
@@ -48,11 +51,12 @@ export default function FileUploadProvider({
     uploaderName?: string;
     uploaderNote?: string;
   };
-  onUploadComplete?: () => void;
+  onUploadComplete?: (complete: boolean) => void;
 }) {
   const config = useConfig();
   const clipboard = useClipboard();
   const { t } = useTranslation(['upload', 'fileRequests']);
+  const [requestOptions] = useState(() => (fileRequest ? createStore(uploadOptionsState) : undefined));
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useProgress();
   const [pendingUploads, setPendingUploads] = useState(0);
@@ -109,7 +113,8 @@ export default function FileUploadProvider({
         }
       }
 
-      const stored = useUploadOptionsStore.getState();
+      const store = requestOptions ?? useUploadOptionsStore;
+      const stored = store.getState();
       const lockedOptions = fileRequest?.allowUploadOptions === false;
       const options = lockedOptions ? { ...defaultUploadOptions, addOriginalName: true } : stored.options;
       const ephemeral = lockedOptions ? defaultEphemeralOptions : stored.ephemeral;
@@ -117,20 +122,20 @@ export default function FileUploadProvider({
 
       const next = queue.current.then(async () => {
         try {
-          await uploadFileBatch(batch, {
+          const complete = await uploadFileBatch(batch, {
             config,
             options,
             ephemeral,
-            folder,
             fileRequest,
             clipboard,
             setFiles,
             setProgress,
             clearEphemeral: () => {
-              const state = useUploadOptionsStore.getState();
+              const state = store.getState();
               if (state.ephemeral === ephemeral) state.clearEphemeral();
             },
           });
+          onUploadComplete?.(complete);
         } catch (error) {
           showNotification({
             title: t('notifications.error.title'),
@@ -140,14 +145,13 @@ export default function FileUploadProvider({
         } finally {
           setProgress(initialState);
           setPendingUploads((count) => count - 1);
-          onUploadComplete?.();
         }
       });
 
       queue.current = next;
       return next;
     },
-    [config, clipboard, fileRequest, folder, onUploadComplete, setProgress, t],
+    [config, clipboard, fileRequest, onUploadComplete, requestOptions, setProgress, t],
   );
 
   useEffect(() => {
@@ -160,7 +164,17 @@ export default function FileUploadProvider({
   }, [files.length, pendingUploads]);
 
   return (
-    <FileUploadContext.Provider value={{ files, setFiles, progress, loading: pendingUploads > 0, upload }}>
+    <FileUploadContext.Provider
+      value={{
+        requestOptions,
+        hideOptions: fileRequest?.allowUploadOptions === false,
+        files,
+        setFiles,
+        progress,
+        loading: pendingUploads > 0,
+        upload,
+      }}
+    >
       {children}
     </FileUploadContext.Provider>
   );

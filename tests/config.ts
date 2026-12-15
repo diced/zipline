@@ -3,6 +3,33 @@ import { test } from 'node:test';
 import { config } from '@/lib/tests/support';
 
 const { safeConfig } = await import('@/lib/config/safe');
+const { schema } = await import('@/lib/config/validate');
+
+test('disabling file requests blocks the API and uploads and removes folder upload links', async (t) => {
+  const { fileRequestsMiddleware } = await import('@/server/middleware/fileRequests');
+  const { findOpenFolderFileRequest, getFileRequestUploadContext } =
+    await import('@/lib/db/models/fileRequest');
+  assert.equal(schema.shape.features.shape.fileRequests.parse(undefined), true);
+  await fileRequestsMiddleware();
+
+  const previous = config.features.fileRequests;
+  t.after(() => {
+    config.features.fileRequests = previous;
+  });
+  config.features.fileRequests = false;
+  assert.equal(safeConfig(config).features.fileRequests, false);
+  assert.equal(await findOpenFolderFileRequest('folder'), null);
+  await assert.rejects(fileRequestsMiddleware(), { code: 3020 });
+  await assert.rejects(getFileRequestUploadContext('request', undefined), { code: 3020 });
+});
+
+test('file request routes use a single unreserved path segment', () => {
+  const { route } = schema.shape.fileRequests.shape;
+  assert.equal(route.parse(undefined), '/request');
+  assert.equal(route.parse(' /Reqs '), '/reqs');
+  for (const path of ['/', '/nested/path', '/folder', '/VIEW', '/api', '/auth', '/dashboard', '/raw', '/r'])
+    assert.equal(route.safeParse(path).success, false, path);
+});
 
 test('public configuration excludes secrets and preserves public settings', () => {
   const input = structuredClone(config);

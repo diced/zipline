@@ -1,9 +1,9 @@
 import { config } from '@/lib/config';
 import { db, type DbClient } from '@/lib/db';
-import { files } from '@/lib/db/schema';
+import { files, incompleteFiles } from '@/lib/db/schema';
 import { isThumbnail } from '@/lib/fs';
 import { formatRootUrl } from '@/lib/url';
-import { and, eq, getColumns, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, getColumns, inArray, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-orm/zod';
 import { z } from 'zod';
 import { tagColumns, tagSchema } from './tag';
@@ -33,6 +33,15 @@ const fileOwnerRelations = {
   ...fileRelations,
   user: { columns: { id: true, role: true } },
 } as const;
+
+export function isCompleteFile(file: typeof files, userId: string) {
+  const incompleteIds = db
+    .select({ id: sql<string>`${incompleteFiles.metadata}->'file'->>'id'` })
+    .from(incompleteFiles)
+    .where(and(eq(incompleteFiles.userId, userId), ne(incompleteFiles.status, 'COMPLETE')));
+
+  return notInArray(file.id, incompleteIds);
+}
 
 export async function lockFiles(client: DbClient) {
   await client.execute(sql`lock table ${files} in share row exclusive mode`);
@@ -88,6 +97,10 @@ export function formatFiles<T extends Partial<File>>(rows: T[]): T[] {
     if (file.name) file.url = formatRootUrl(config.files.route, file.name);
   }
   return rows;
+}
+
+export function formatPublicFiles<T extends Partial<File>>(rows: T[], folderId: string | null = null) {
+  return formatFiles(rows).map((file) => ({ ...file, folderId, uploaderName: null, uploaderNote: null }));
 }
 
 export const fileSchema = createSelectSchema(files, {

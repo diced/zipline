@@ -4,7 +4,7 @@ import {
   type DiscordComponentEmbed,
   type DiscordFilePreviewMode,
 } from '@/lib/discord';
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 import { persist, subscribeWithSelector } from 'zustand/middleware';
 
 export const defaultUploadOptions: UploadOptionsStore['options'] = {
@@ -62,71 +62,70 @@ export type UploadOptionsStore = {
   changes: () => number;
 };
 
+export const uploadOptionsState: StateCreator<UploadOptionsStore> = (set, get) => ({
+  options: defaultUploadOptions,
+  ephemeral: defaultEphemeralOptions,
+
+  setOption: (key, value) =>
+    set((state) => ({
+      ...state,
+      options: {
+        ...state.options,
+        [key]: value,
+      },
+    })),
+
+  setEphemeral: (key, value) =>
+    set((state) => ({
+      ...state,
+      ephemeral: {
+        ...state.ephemeral,
+        [key]: value,
+      },
+    })),
+
+  clearEphemeral: () =>
+    set((state) => ({
+      ...state,
+      ephemeral: defaultEphemeralOptions,
+    })),
+
+  clearOptions: () =>
+    set((state) => ({
+      ...state,
+      options: defaultUploadOptions,
+    })),
+
+  changes: () => {
+    const { options, ephemeral } = get();
+    return (
+      Object.keys(options).filter(
+        (v) =>
+          v !== 'discordComponentEmbed' &&
+          options[v as keyof typeof options] !== defaultUploadOptions[v as keyof typeof options],
+      ).length + Object.values(ephemeral).filter((v) => v !== null).length
+    );
+  },
+});
+
 export const useUploadOptionsStore = create<UploadOptionsStore>()(
   subscribeWithSelector(
-    persist(
-      (set, get) => ({
-        options: defaultUploadOptions,
-        ephemeral: defaultEphemeralOptions,
-
-        setOption: (key, value) =>
-          set((state) => ({
-            ...state,
-            options: {
-              ...state.options,
-              [key]: value,
-            },
-          })),
-
-        setEphemeral: (key, value) =>
-          set((state) => ({
-            ...state,
-            ephemeral: {
-              ...state.ephemeral,
-              [key]: value,
-            },
-          })),
-
-        clearEphemeral: () =>
-          set((state) => ({
-            ...state,
-            ephemeral: defaultEphemeralOptions,
-          })),
-
-        clearOptions: () =>
-          set((state) => ({
-            ...state,
-            options: defaultUploadOptions,
-          })),
-
-        changes: () => {
-          const { options, ephemeral } = get();
-          return (
-            Object.keys(options).filter(
-              (v) =>
-                v !== 'discordComponentEmbed' &&
-                options[v as keyof typeof options] !== defaultUploadOptions[v as keyof typeof options],
-            ).length + Object.values(ephemeral).filter((v) => v !== null).length
-          );
-        },
-      }),
-      {
-        name: 'zipline-upload-options',
-        merge: (persistedState: any, currentState) => {
-          return {
-            ...currentState,
-            ...persistedState,
-            options: {
-              ...currentState.options,
-              ...persistedState?.options,
-            },
-            ephemeral: {
-              ...currentState.ephemeral,
-              ...persistedState?.ephemeral,
-            },
-          };
-        },
+    persist(uploadOptionsState, {
+      name: 'zipline-upload-options',
+      merge: (persistedState: any, currentState) => {
+        return {
+          ...currentState,
+          ...persistedState,
+          options: {
+            ...currentState.options,
+            ...persistedState?.options,
+          },
+          ephemeral: {
+            ...currentState.ephemeral,
+            ...persistedState?.ephemeral,
+          },
+        };
       },
-    ),
+    }),
   ),
 );

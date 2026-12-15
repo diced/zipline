@@ -1,4 +1,5 @@
 import ConfigProvider from '@/components/ConfigProvider';
+import { useRequestTime } from '@/components/pages/fileRequests/useRequestTime';
 import UploadFile from '@/components/pages/upload/File';
 import FileUploadProvider from '@/components/upload/FileUploadProvider';
 import { Response } from '@/lib/api/response';
@@ -35,9 +36,10 @@ import {
   IconNote,
   IconUser,
 } from '@tabler/icons-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { data, Params, useLoaderData } from 'react-router-dom';
+import useSWR from 'swr';
 import { useShallow } from 'zustand/shallow';
 
 const DashboardFile = lazy(() => import('@/components/file/DashboardFile'));
@@ -45,21 +47,20 @@ const FileViewer = lazy(() => import('@/components/file/DashboardFile/FileViewer
 
 type PublicRequest = Extract<Response['/api/file-request/[id]'], { open: boolean }>;
 
-const FILES_PER_PAGE = 9;
+function requestPath(id: string, page: number) {
+  return `/api/file-request/${encodeURIComponent(id)}?page=${page}&perpage=9`;
+}
 
 export async function loader({ params }: { params: Params<string> }) {
   const [requestResponse, configResponse] = await Promise.all([
-    fetch(`/api/file-request/${params.id}?page=1&perpage=${FILES_PER_PAGE}`),
+    fetch(requestPath(params.id!, 1)),
     fetch('/api/server/public'),
   ]);
   if (!configResponse.ok) throw data('Could not load server settings', { status: 500 });
 
   const config = (await configResponse.json()) as Response['/api/server/public'];
-  const expectedRoute = (config.fileRequests?.route ?? '/request').toLowerCase();
-  const actualRoute = params.route ? `/${params.route.toLowerCase()}` : '/request';
-  if (actualRoute !== expectedRoute) throw data('File request not found', { status: 404 });
-
-  if (!requestResponse.ok) throw data('File request not found', { status: 404 });
+  if (!requestResponse.ok || `/${params.route?.toLowerCase()}` !== config.fileRequests.route)
+    throw data('File request not found', { status: 404 });
 
   return {
     request: (await requestResponse.json()) as PublicRequest,
@@ -68,24 +69,52 @@ export async function loader({ params }: { params: Params<string> }) {
 }
 
 export function Component() {
+  const { request, config } = useLoaderData<typeof loader>();
+  return (
+    <ConfigProvider data={{ config: config as unknown as SafeConfig, codeMap: [] }}>
+      <RequestPage key={request.id} initial={request} />
+    </ConfigProvider>
+  );
+}
+
+function RequestPage({ initial }: { initial: PublicRequest }) {
   const { t } = useTranslation('fileRequests');
-  const { request: initialRequest, config } = useLoaderData<typeof loader>();
-  const [refreshedState, setRefreshedState] = useState<{ id: string; request: PublicRequest } | null>(null);
-  const [tokenState, setTokenState] = useState<{ id: string; token: string } | null>(null);
-  const [filesPageState, setFilesPageState] = useState<{ id: string; page: number }>({
-    id: initialRequest.id,
-    page: 1,
-  });
+  const [token, setToken] = useState<string>();
+  const [filesPage, setFilesPage] = useState(1);
   const [uploaderName, setUploaderName] = useState('');
   const [uploaderNote, setUploaderNote] = useState('');
-
-  const request = refreshedState?.id === initialRequest.id ? refreshedState.request : initialRequest;
-  const token = tokenState?.id === initialRequest.id ? tokenState.token : undefined;
-  const filesPage = filesPageState.id === initialRequest.id ? filesPageState.page : 1;
+  const path = requestPath(initial.id, filesPage);
+  const {
+    data: request = initial,
+    error,
+    mutate,
+  } = useSWR<PublicRequest>(
+    [path, token],
+    async () => {
+      const { data, error } = await fetchApi<PublicRequest>(
+        path,
+        'GET',
+        undefined,
+        token ? { 'x-zipline-file-request-token': token } : undefined,
+      );
+      if (!data) throw new Error(error?.error ?? t('loadError'));
+      return data;
+    },
+    {
+      fallbackData: initial,
+      keepPreviousData: true,
+      revalidateOnMount: false,
+      onSuccess: (data) => {
+        if (filesPage > (data.filesPages ?? 1)) setFilesPage(data.filesPages ?? 1);
+        if (token && data.passwordProtected && data.showReceivedFiles && !data.files) setToken(undefined);
+      },
+    },
+  );
+  const now = useRequestTime([request]);
+  const open = request.open && (!request.expiresAt || new Date(request.expiresAt) > now);
   const receivedList = useMemo(() => request.files ?? [], [request.files]);
   const totalFilesPages = Math.max(1, request.filesPages ?? 1);
   const totalFilesCount = request.filesTotal ?? receivedList.length;
-  const currentFilesPage = Math.min(filesPage, totalFilesPages);
 
   const [currentFileId, setCurrentFileId, setNavFiles] = useFileNavStore(
     useShallow((state) => [state.current, state.setCurrent, state.setFiles]),
@@ -99,10 +128,7 @@ export function Component() {
 
   useEffect(() => () => setCurrentFileId(null), [setCurrentFileId]);
 
-  const storageLimit =
-    request.maxBytes && request.closeAtBytes
-      ? Math.min(request.maxBytes, request.closeAtBytes)
-      : (request.maxBytes ?? request.closeAtBytes);
+  const storageLimit = request.closeAtBytes ?? request.maxBytes;
   const filesPercent = request.maxFiles
     ? Math.min(100, Math.round((request.receivedFiles / request.maxFiles) * 100))
     : null;
@@ -113,57 +139,24 @@ export function Component() {
     request.maxFiles !== null ? Math.max(0, request.maxFiles - request.receivedFiles) : null;
   const remainingBytes = storageLimit ? Math.max(0, storageLimit - request.receivedBytes) : null;
 
-  const refreshRequest = useCallback(
-    async (page = filesPage, accessToken?: string) => {
-      const activeToken = accessToken ?? token;
-      const { data: refreshed } = await fetchApi<PublicRequest>(
-        `/api/file-request/${request.id}?page=${page}&perpage=${FILES_PER_PAGE}`,
-        'GET',
-        undefined,
-        activeToken ? { 'x-zipline-file-request-token': activeToken } : undefined,
-      );
-      if (refreshed) setRefreshedState({ id: request.id, request: refreshed });
-    },
-    [filesPage, request.id, token],
-  );
+  const handleUploadComplete = (complete: boolean) => {
+    if (complete) {
+      setUploaderNote((current) => (current === uploaderNote ? '' : current));
+      if (filesPage !== 1) return setFilesPage(1);
+    }
+    void mutate();
+  };
 
-  const handlePageChange = useCallback(
-    (nextPage: number) => {
-      setFilesPageState({ id: request.id, page: nextPage });
-      void refreshRequest(nextPage);
-    },
-    [refreshRequest, request.id],
-  );
-
-  const handleUploadComplete = useCallback(() => {
-    setUploaderNote('');
-    setFilesPageState({ id: request.id, page: 1 });
-    void refreshRequest(1);
-  }, [refreshRequest, request.id]);
-
-  const uploadRequest = useMemo(
-    () => ({
-      id: request.id,
-      token,
-      allowedTypes: request.allowedTypes,
-      allowUploadOptions: request.allowUploadOptions,
-      remainingFiles,
-      remainingBytes,
-      ...(request.allowUploaderInfo && uploaderName.trim() ? { uploaderName: uploaderName.trim() } : {}),
-      ...(request.allowUploaderInfo && uploaderNote.trim() ? { uploaderNote: uploaderNote.trim() } : {}),
-    }),
-    [
-      request.id,
-      request.allowedTypes,
-      request.allowUploadOptions,
-      request.allowUploaderInfo,
-      token,
-      remainingFiles,
-      remainingBytes,
-      uploaderName,
-      uploaderNote,
-    ],
-  );
+  const uploadRequest = {
+    id: request.id,
+    token,
+    allowedTypes: request.allowedTypes,
+    allowUploadOptions: request.allowUploadOptions,
+    remainingFiles,
+    remainingBytes,
+    uploaderName: request.allowUploaderInfo ? uploaderName.trim() : undefined,
+    uploaderNote: request.allowUploaderInfo ? uploaderNote.trim() : undefined,
+  };
   useTitle(t('public.pageTitle', { name: request.name }));
 
   const passwordForm = useForm({
@@ -181,21 +174,18 @@ export function Component() {
       passwordForm.setFieldError('password', t('public.passwordInvalid'));
       return;
     }
-    setTokenState({ id: request.id, token: result.token });
+    setToken(result.token);
+    setFilesPage(1);
     passwordForm.reset();
-    if (request.showReceivedFiles) {
-      setFilesPageState({ id: request.id, page: 1 });
-      void refreshRequest(1, result.token);
-    }
   });
 
   const exportUrl = `/api/file-request/${request.id}/export`;
 
   const unlocked = !request.passwordProtected || !!token;
-  const needsUnlock = !unlocked && (request.open || request.showReceivedFiles);
+  const needsUnlock = !unlocked && (open || request.showReceivedFiles);
 
   return (
-    <ConfigProvider data={{ config: config as unknown as SafeConfig, codeMap: [] }}>
+    <>
       {request.showReceivedFiles && unlocked && (
         <Suspense fallback={null}>
           <FileViewer
@@ -283,7 +273,13 @@ export function Component() {
             </Paper>
           </SimpleGrid>
 
-          {!request.open && (
+          {error && (
+            <Alert color='red' title={t('loadError')}>
+              {error.message}
+            </Alert>
+          )}
+
+          {!open && (
             <Alert color='gray' title={t('public.closedTitle')}>
               {t('public.closedDescription')}
             </Alert>
@@ -300,7 +296,7 @@ export function Component() {
                         <Text fw={700}>{t('public.passwordTitle')}</Text>
                       </Group>
                       <Text c='dimmed' size='sm'>
-                        {t(request.open ? 'public.passwordDescription' : 'public.passwordClosedDescription')}
+                        {t(open ? 'public.passwordDescription' : 'public.passwordClosedDescription')}
                       </Text>
                     </div>
                     <PasswordInput autoFocus {...passwordForm.getInputProps('password')} />
@@ -311,7 +307,7 @@ export function Component() {
                 </form>
               </Center>
             </Paper>
-          ) : request.open ? (
+          ) : open ? (
             <Paper withBorder p={{ base: 'sm', sm: 'md' }}>
               {request.allowUploaderInfo && (
                 <SimpleGrid cols={{ base: 1, sm: 2 }} spacing='sm' mb='md'>
@@ -337,11 +333,7 @@ export function Component() {
                 </SimpleGrid>
               )}
               <FileUploadProvider fileRequest={uploadRequest} onUploadComplete={handleUploadComplete}>
-                <UploadFile
-                  title={t('public.uploadTitle')}
-                  fileRequest
-                  hideOptions={!request.allowUploadOptions}
-                />
+                <UploadFile title={t('public.uploadTitle')} />
               </FileUploadProvider>
             </Paper>
           ) : null}
@@ -355,7 +347,7 @@ export function Component() {
                     {totalFilesCount}
                   </Badge>
                 </Group>
-                {totalFilesCount > 0 && (
+                {request.canExport && (
                   <Button
                     component='a'
                     href={exportUrl}
@@ -381,8 +373,8 @@ export function Component() {
                   {totalFilesPages > 1 && (
                     <Center mt='md'>
                       <Pagination
-                        value={currentFilesPage}
-                        onChange={handlePageChange}
+                        value={filesPage}
+                        onChange={setFilesPage}
                         total={totalFilesPages}
                         size='sm'
                       />
@@ -402,7 +394,7 @@ export function Component() {
           </Text>
         </Stack>
       </Container>
-    </ConfigProvider>
+    </>
   );
 }
 

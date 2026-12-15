@@ -1,4 +1,4 @@
-import { useCodeMap } from '@/components/ConfigProvider';
+import { useCodeMap, useConfig } from '@/components/ConfigProvider';
 import Render from '@/components/render/Render';
 import { renderMode } from '@/components/render/renderMode';
 import { bytes } from '@/lib/bytes';
@@ -41,6 +41,7 @@ export default function UploadText({ initialText }: { initialText?: string }) {
   const [files, selected, { setFile, addFile, removeFile }] = useMultiTextFiles(initialText);
 
   const codeMap = useCodeMap();
+  const { maxFilesPerUpload } = useConfig().files;
 
   const handleBeforeUnload = useCallback(
     (e: BeforeUnloadEvent) => {
@@ -82,6 +83,7 @@ export default function UploadText({ initialText }: { initialText?: string }) {
     const fileBlobs = createTextFiles(files, codeMap);
 
     await uploadFiles(fileBlobs, {
+      maxFiles: maxFilesPerUpload,
       clipboard,
       setFiles: () => {},
       setLoading,

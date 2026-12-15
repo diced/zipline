@@ -1,12 +1,19 @@
 import { ApiError } from '@/lib/api/errors';
 import { db } from '@/lib/db';
-import { File, fileColumns, filePasswordExtra, fileSchema, formatFiles } from '@/lib/db/models/file';
+import {
+  File,
+  fileColumns,
+  filePasswordExtra,
+  fileSchema,
+  formatPublicFiles,
+  isCompleteFile,
+} from '@/lib/db/models/file';
 import { findOpenFolderFileRequest } from '@/lib/db/models/fileRequest';
 import { Folder, getPublicFolder, getPublicParentChain, publicFolderSchema } from '@/lib/db/models/folder';
 import { files } from '@/lib/db/schema';
 import { paginationQs } from '@/lib/validation';
 import typedPlugin from '@/server/typedPlugin';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import z from 'zod';
 
 export type ApiServerFolderResponse = {
@@ -69,24 +76,20 @@ export default typedPlugin(
           });
         }
 
-        const where = eq(files.folderId, folder.id);
-        const total = await db.$count(files, where);
+        const fileFilter = (file: typeof files) =>
+          and(eq(file.folderId, folder.id), isCompleteFile(file, folder.userId))!;
+        const total = await db.$count(files, fileFilter(files));
         const pages = total === 0 ? 0 : Math.ceil(total / perpage);
 
         const rows = await db.query.files.findMany({
           columns: fileColumns,
           extras: filePasswordExtra,
-          where: { folderId: folder.id },
+          where: { RAW: fileFilter },
           orderBy: (file, { asc, desc }) => (order === 'asc' ? asc(file[sortBy]) : desc(file[sortBy])),
           offset: ((page ?? 1) - 1) * perpage,
           limit: perpage,
           with: { thumbnail: { columns: { path: true } } },
         });
-        const folderFiles = formatFiles(rows).map((file) => ({
-          ...file,
-          uploaderName: null,
-          uploaderNote: null,
-        }));
 
         if (folder.parentId) {
           folder.parent = await getPublicParentChain(folder.parentId);
@@ -94,7 +97,7 @@ export default typedPlugin(
 
         return res.send({
           folder: { ...folder, uploadUrl },
-          page: folderFiles,
+          page: formatPublicFiles(rows, folder.id),
           total,
           pages,
         });

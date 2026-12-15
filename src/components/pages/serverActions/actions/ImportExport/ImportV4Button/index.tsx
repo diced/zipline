@@ -21,6 +21,7 @@ const IMPORTED_STATS = [
   ['importExport.v4.completed.stats.quotas', 'quotas'],
   ['importExport.v4.completed.stats.passkeys', 'passkeys'],
   ['importExport.v4.completed.stats.folders', 'folders'],
+  ['importExport.v4.completed.stats.fileRequests', 'fileRequests'],
   ['importExport.v4.completed.stats.files', 'files'],
   ['importExport.v4.completed.stats.tags', 'tags'],
   ['importExport.v4.completed.stats.urls', 'urls'],

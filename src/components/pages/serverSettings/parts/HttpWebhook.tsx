@@ -29,23 +29,19 @@ function Form({ data, isLoading }: { data: Response['/api/server/settings']; isL
       httpWebhookOnFileRequest: data.settings.httpWebhookOnFileRequest,
     },
     enhanceGetInputProps: (payload) => ({
-      disabled: data.tampered.includes(payload.field) || false,
+      disabled: data.tampered.includes(payload.field),
     }),
   });
 
-  const onSubmit = async (values: typeof form.values) => {
-    for (const key in values) {
-      if ((values[key as keyof typeof form.values] as string)?.trim() === '') {
-        // @ts-ignore
-        values[key as keyof typeof form.values] = null;
-      } else {
-        // @ts-ignore
-        values[key as keyof typeof form.values] = (values[key as keyof typeof form.values] as string)?.trim();
-      }
-    }
-
-    return settingsOnSubmit(navigate, form)(values);
-  };
+  const onSubmit = (values: typeof form.values) =>
+    settingsOnSubmit(
+      navigate,
+      form,
+    )({
+      httpWebhookOnUpload: values.httpWebhookOnUpload?.trim() || null,
+      httpWebhookOnShorten: values.httpWebhookOnShorten?.trim() || null,
+      httpWebhookOnFileRequest: values.httpWebhookOnFileRequest?.trim() || null,
+    });
 
   return (
     <form onSubmit={form.onSubmit(onSubmit)}>

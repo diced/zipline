@@ -1,14 +1,13 @@
 import { db } from '@/lib/db';
-import { findFileRequestBySlug } from '@/lib/db/models/fileRequest';
 import { urls } from '@/lib/db/schema';
 import { log } from '@/lib/logger';
 import { formatRootUrl } from '@/lib/url';
 import { eq, or } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import loadRoutes from '../routes';
+import { fileRequestsRoute } from '../routes/fileRequests.dy';
 import { filesRoute } from '../routes/files.dy';
 import { urlsRoute } from '../routes/urls.dy';
-import { serveFileRequestDiscordPreview } from './handlers';
 
 const logger = log('server');
 
@@ -53,16 +52,11 @@ export async function registerRoutes(server: FastifyInstance, mode: string) {
   await Promise.all(routePlugins.map((route) => server.register(route)));
 
   if (mode === 'production') {
-    const fileRequestsRoute = config.fileRequests.route;
-    server.get<{ Params: { id: string } }>(`${fileRequestsRoute}/:id`, async (req, res) => {
-      const fileRequest = await findFileRequestBySlug(req.params.id);
-      if (fileRequest && (await serveFileRequestDiscordPreview(req, res, fileRequest))) return;
-      return res.serveIndex();
-    });
+    server.get(`${config.fileRequests.route}/:id`, fileRequestsRoute);
     server.serveIndex('/dashboard*');
     server.serveIndex('/auth*');
     server.serveIndex('/folder*');
-    server.serveIndex(`${fileRequestsRoute}*`);
+    server.serveIndex(`${config.fileRequests.route}*`);
   }
 
   server.get('/', (_, res) => res.redirect('/dashboard', 301));

@@ -107,7 +107,7 @@ export default function ViewRequestFilesModal({
             {request && (files?.total ?? request.receivedFiles) > 0 && (
               <Button
                 component='a'
-                href={`/api/file-request/${request.id}/export`}
+                href={`/api/user/file-requests/${request.id}/export`}
                 target='_blank'
                 variant='outline'
                 size='compact-sm'

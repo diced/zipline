@@ -117,7 +117,8 @@
         "oauthProviders": "<b>OAuth Providers:</b> Linked OAuth accounts including provider type, tokens, and OAuth IDs.",
         "userTags": "<b>User Tags:</b> Tags created by users, including names, colors, and associated file IDs.",
         "files": "<b>Files:</b> Metadata about uploaded files including size, type, timestamps, expiration, views, password protection, owner, and folder association.<i> (Actual file contents are not included.)</i>",
-        "folders": "<b>Folders:</b> Folder metadata including visibility settings, upload permissions, file lists, and ownership.",
+        "folders": "<b>Folders:</b> Folder metadata including visibility settings, file lists, and ownership.",
+        "fileRequests": "<b>File requests</b> include upload links, limits, destination folders, tags, and any uploader names and notes saved with files.",
         "urls": "<b>URLs:</b> Metadata for shortened URLs including destinations, vanity codes, view counts, passwords, and user assignments.",
         "thumbnails": "<b>Thumbnails:</b> Thumbnail path and associated file ID.<i> (Image data is not included.)</i>",
         "invites": "<b>Invites:</b> Invite codes, creation/expiration dates, and usage counts.",
@@ -221,6 +222,7 @@
           "quotas": "<b>Quotas: </b>{{count}} imported.",
           "passkeys": "<b>Passkeys: </b>{{count}} imported.",
           "folders": "<b>Folders: </b>{{count}} imported.",
+          "fileRequests": "<b>File requests</b> {{count}} imported.",
           "files": "<b>Files: </b>{{count}} imported.",
           "tags": "<b>Tags: </b>{{count}} imported.",
           "urls": "<b>URLs: </b>{{count}} imported.",
@@ -337,6 +339,10 @@
           "createdAt": "Created At",
           "files": "Files"
         }
+      },
+      "fileRequests": {
+        "title": "File requests",
+        "empty": "No file requests found"
       },
       "urls": {
         "title": "Urls",

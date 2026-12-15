@@ -67,7 +67,7 @@ export async function urlsRoute(
       return res
         .header('Cache-Control', 'no-store')
         .type('text/html')
-        .send(createComponentPreviewHtml(shortUrl, url.destination, componentEmbed));
+        .send(createComponentPreviewHtml(shortUrl, 'Shortened URL', url.destination, componentEmbed));
     }
   }
 

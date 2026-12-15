@@ -1,18 +1,16 @@
 import { verifyAccessToken } from '@/lib/accessToken';
 import { ApiError } from '@/lib/api/errors';
-import { fileRequestReservations } from '@/lib/api/partial';
+import { partialReservations } from '@/lib/api/partial';
 import { config } from '@/lib/config';
 import { db, type DbClient } from '@/lib/db';
-import { fileRequests, files, folders } from '@/lib/db/schema';
-import { fileRequestAccepts, normalizeAllowedTypes } from '@/lib/fileRequestTypes';
+import { fileRequests, files, filesToTags, folders, tags } from '@/lib/db/schema';
+import { fileRequestAccepts, getFileRequestStatus } from '@/lib/fileRequestTypes';
 import { discordComponentEmbedSchema, discordFileRequestPreviewModeSchema } from '@/lib/discord';
 import { formatRootUrl } from '@/lib/url';
-import { and, count, desc, eq, getColumns, isNotNull, ne, or, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, getColumns, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-orm/zod';
 import { z } from 'zod';
 import { fileSchema } from './file';
-
-export { fileRequestAccepts, normalizeAllowedTypes };
 
 export const fileRequestScalarSchema = createSelectSchema(fileRequests, {
   allowedTypes: z.array(z.string()),
@@ -49,6 +47,7 @@ export const publicFileRequestSchema = fileRequestSchema
   .extend({
     open: z.boolean(),
     files: z.array(fileSchema).optional(),
+    canExport: z.boolean().optional(),
     filesPages: z.number().optional(),
     filesTotal: z.number().optional(),
   });
@@ -56,30 +55,31 @@ export const publicFileRequestSchema = fileRequestSchema
 export type FileRequest = z.infer<typeof fileRequestSchema>;
 export type PublicFileRequest = z.infer<typeof publicFileRequestSchema>;
 
-export function fileRequestIsOpen(
-  request: Pick<
-    FileRequest,
-    'enabled' | 'expiresAt' | 'maxFiles' | 'maxBytes' | 'closeAtBytes' | 'receivedFiles' | 'receivedBytes'
-  >,
-  now = new Date(),
-) {
-  return (
-    request.enabled &&
-    (!request.expiresAt || request.expiresAt > now) &&
-    (request.maxFiles === null || request.receivedFiles < request.maxFiles) &&
-    (request.closeAtBytes === null || request.receivedBytes < request.closeAtBytes)
-  );
-}
+export const publicExportFilter = and(isNull(files.password), isNull(files.maxViews));
 
-const { password: _password, userId: _userId, ...fileRequestColumns } = getColumns(fileRequests);
+const { password, userId, ...fileRequestColumns } = getColumns(fileRequests);
+const {
+  folderId: _folderId,
+  tagIds: _tagIds,
+  discordPreviewMode: _discordPreviewMode,
+  discordComponentEmbed: _discordComponentEmbed,
+  ...publicRequestColumns
+} = fileRequestColumns;
+const fileRequestUsage = {
+  receivedFiles: count(files.id),
+  receivedBytes: sql<number>`coalesce(sum(${files.size}), 0)`.mapWith(Number),
+};
+
+function matchesSlug(slug: string) {
+  return or(eq(fileRequests.id, slug), eq(fileRequests.vanity, slug));
+}
 
 export async function listFileRequests(userId: string, id?: string, client: DbClient = db) {
   return client
     .select({
       ...fileRequestColumns,
       passwordProtected: isNotNull(fileRequests.password).mapWith(Boolean),
-      receivedFiles: count(files.id).mapWith(Number),
-      receivedBytes: sql<number>`coalesce(sum(${files.size}), 0)`.mapWith(Number),
+      ...fileRequestUsage,
       folderName: folders.name,
     })
     .from(fileRequests)
@@ -90,6 +90,18 @@ export async function listFileRequests(userId: string, id?: string, client: DbCl
     .orderBy(desc(fileRequests.createdAt));
 }
 
+export async function getPublicFileRequest(slug: string, client: DbClient = db) {
+  const [request] = await client
+    .select({ ...publicRequestColumns, userId, password, ...fileRequestUsage })
+    .from(fileRequests)
+    .leftJoin(files, eq(files.fileRequestId, fileRequests.id))
+    .where(matchesSlug(slug))
+    .groupBy(fileRequests.id)
+    .limit(1);
+
+  return request ?? null;
+}
+
 export async function findFileRequestBySlug(slug: string, client: DbClient = db) {
   const [request] = await client
     .select({
@@ -98,14 +110,13 @@ export async function findFileRequestBySlug(slug: string, client: DbClient = db)
       name: fileRequests.name,
       description: fileRequests.description,
       vanity: fileRequests.vanity,
-      enabled: fileRequests.enabled,
-      expiresAt: fileRequests.expiresAt,
+      showReceivedFiles: fileRequests.showReceivedFiles,
       password: fileRequests.password,
       discordPreviewMode: fileRequests.discordPreviewMode,
       discordComponentEmbed: fileRequests.discordComponentEmbed,
     })
     .from(fileRequests)
-    .where(or(eq(fileRequests.id, slug), eq(fileRequests.vanity, slug)))
+    .where(matchesSlug(slug))
     .limit(1);
 
   return request ?? null;
@@ -116,7 +127,7 @@ export async function fileRequestIdentifierExists(
   excludeId?: string,
   client: DbClient = db,
 ) {
-  const condition = or(eq(fileRequests.id, identifier), eq(fileRequests.vanity, identifier));
+  const condition = matchesSlug(identifier);
   const [existing] = await client
     .select({ id: fileRequests.id })
     .from(fileRequests)
@@ -127,11 +138,17 @@ export async function fileRequestIdentifierExists(
 }
 
 export async function findOpenFolderFileRequest(folderId: string, client: DbClient = db) {
+  if (!config.features.fileRequests) return null;
+
   const candidates = await client
     .select({
-      ...fileRequestColumns,
-      receivedFiles: count(files.id).mapWith(Number),
-      receivedBytes: sql<number>`coalesce(sum(${files.size}), 0)`.mapWith(Number),
+      id: fileRequests.id,
+      vanity: fileRequests.vanity,
+      enabled: fileRequests.enabled,
+      expiresAt: fileRequests.expiresAt,
+      maxFiles: fileRequests.maxFiles,
+      closeAtBytes: fileRequests.closeAtBytes,
+      ...fileRequestUsage,
     })
     .from(fileRequests)
     .leftJoin(files, eq(files.fileRequestId, fileRequests.id))
@@ -139,90 +156,67 @@ export async function findOpenFolderFileRequest(folderId: string, client: DbClie
     .groupBy(fileRequests.id)
     .orderBy(desc(fileRequests.createdAt));
 
-  const openRequest = candidates.find((request) => fileRequestIsOpen(request));
+  const openRequest = candidates.find((request) => getFileRequestStatus(request) === 'open');
   return openRequest ? formatRootUrl(config.fileRequests.route, openRequest.vanity ?? openRequest.id) : null;
 }
 
 export async function getFileRequestUploadContext(
   id: string,
   accessToken: string | undefined,
-  client: DbClient = db,
+  tx?: DbClient,
 ) {
-  const request = await client.query.fileRequests.findFirst({ where: { id } });
+  if (!config.features.fileRequests) throw new ApiError(3020);
+
+  const query = (tx ?? db).select().from(fileRequests).where(eq(fileRequests.id, id));
+  const [request] = await (tx ? query.for('update') : query);
   if (!request) throw new ApiError(4012);
   if (!request.enabled || (request.expiresAt && request.expiresAt <= new Date())) throw new ApiError(1073);
   if (request.password && !verifyAccessToken(accessToken, 'fileRequest', request.id))
     throw new ApiError(3004);
 
-  if (request.maxFiles !== null || request.maxBytes !== null || request.closeAtBytes !== null) {
-    const [usage] = await client
-      .select({ files: count(), bytes: sum(files.size) })
-      .from(files)
-      .where(and(eq(files.fileRequestId, request.id), eq(files.userId, request.userId)));
-    const currentFiles = Number(usage?.files ?? 0);
-    const currentBytes = Number(usage?.bytes ?? 0);
-    if (request.maxFiles !== null && currentFiles >= request.maxFiles) throw new ApiError(1074);
-    if (request.maxBytes !== null && currentBytes >= request.maxBytes) throw new ApiError(1074);
-    if (request.closeAtBytes !== null && currentBytes >= request.closeAtBytes) throw new ApiError(1074);
-  }
-
-  return request;
-}
-
-export async function preflightFileRequestUpload(
-  requestId: string,
-  incoming: { size: number; type: string; filename: string }[],
-  client: DbClient = db,
-) {
-  const [request] = await client.select().from(fileRequests).where(eq(fileRequests.id, requestId));
-  if (!request) throw new ApiError(4012);
-  if (!request.enabled || (request.expiresAt && request.expiresAt <= new Date())) throw new ApiError(1073);
-
-  if (incoming.some((file) => !fileRequestAccepts(file.type, file.filename, request.allowedTypes)))
-    throw new ApiError(1075);
-
-  const [usage] = await client
-    .select({ files: count(), bytes: sum(files.size) })
-    .from(files)
-    .where(and(eq(files.fileRequestId, request.id), eq(files.userId, request.userId)));
-  const reserved = fileRequestReservations(request.id);
-  const nextFiles = Number(usage?.files ?? 0) + reserved.files + incoming.length;
-  const nextBytes =
-    Number(usage?.bytes ?? 0) + reserved.size + incoming.reduce((total, file) => total + file.size, 0);
-
-  if (request.maxFiles !== null && nextFiles > request.maxFiles) throw new ApiError(1074);
-  if (request.maxBytes !== null && nextBytes > request.maxBytes) throw new ApiError(1074);
-  if (request.closeAtBytes !== null && nextBytes > request.closeAtBytes) throw new ApiError(1074);
-
   return request;
 }
 
 export async function validateFileRequestUpload(
-  requestId: string,
+  { id, token }: { id: string; token?: string },
   incoming: { size: number; type: string; filename: string }[],
-  client: DbClient,
+  tx: DbClient,
 ) {
-  const [request] = await client
-    .select()
-    .from(fileRequests)
-    .where(eq(fileRequests.id, requestId))
-    .for('update');
-  if (!request) throw new ApiError(4012);
-  if (!request.enabled || (request.expiresAt && request.expiresAt <= new Date())) throw new ApiError(1073);
+  const request = await getFileRequestUploadContext(id, token, tx);
 
   if (incoming.some((file) => !fileRequestAccepts(file.type, file.filename, request.allowedTypes)))
     throw new ApiError(1075);
 
-  const [usage] = await client
-    .select({ files: count(), bytes: sum(files.size) })
+  if (request.maxFiles === null && request.maxBytes === null && request.closeAtBytes === null) return;
+
+  const [usage] = await tx
+    .select(fileRequestUsage)
     .from(files)
     .where(and(eq(files.fileRequestId, request.id), eq(files.userId, request.userId)));
-  const nextFiles = Number(usage?.files ?? 0) + incoming.length;
-  const nextBytes = Number(usage?.bytes ?? 0) + incoming.reduce((total, file) => total + file.size, 0);
+  const reserved = partialReservations('fileRequestId', request.id);
+  const nextFiles = usage.receivedFiles + reserved.files + incoming.length;
+  const usedBytes = usage.receivedBytes + reserved.size;
+  const byteLimit = Math.min(request.maxBytes ?? Infinity, request.closeAtBytes ?? Infinity);
+  const incomingBytes = incoming.reduce((total, file) => total + file.size, 0);
 
   if (request.maxFiles !== null && nextFiles > request.maxFiles) throw new ApiError(1074);
-  if (request.maxBytes !== null && nextBytes > request.maxBytes) throw new ApiError(1074);
-  if (request.closeAtBytes !== null && nextBytes > request.closeAtBytes) throw new ApiError(1074);
+  if (usedBytes >= byteLimit || usedBytes + incomingBytes > byteLimit) throw new ApiError(1074);
+}
 
-  return request;
+export async function tagFileRequestUploads(
+  request: Pick<typeof fileRequests.$inferSelect, 'userId' | 'tagIds'>,
+  uploaded: { id: string }[],
+  tx: DbClient,
+) {
+  if (!request.tagIds.length) return;
+  const valid = await tx
+    .select({ id: tags.id })
+    .from(tags)
+    .where(and(inArray(tags.id, request.tagIds), eq(tags.userId, request.userId)));
+  if (!valid.length) return;
+
+  await tx
+    .insert(filesToTags)
+    .values(uploaded.flatMap((file) => valid.map((tag) => ({ fileId: file.id, tagId: tag.id }))))
+    .onConflictDoNothing();
 }

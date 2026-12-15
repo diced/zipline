@@ -1,23 +1,14 @@
 import { useConfig } from '@/components/ConfigProvider';
 import RelativeDate from '@/components/RelativeDate';
 import { bytes } from '@/lib/bytes';
-import { ActionIcon, Anchor, Badge, Card, Group, Menu, Stack, Text } from '@mantine/core';
+import { getFileRequestStatus } from '@/lib/fileRequestTypes';
+import { Anchor, Badge, Card, Group, Menu, Stack, Text } from '@mantine/core';
 import { useClipboard } from '@mantine/hooks';
-import {
-  IconCopy,
-  IconDots,
-  IconExternalLink,
-  IconFiles,
-  IconFileZip,
-  IconPencil,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconQrcode,
-  IconTrashFilled,
-} from '@tabler/icons-react';
+import { IconCopy, IconPencil, IconQrcode } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { copyFileRequestUrl, deleteFileRequest, toggleFileRequestEnabled } from './actions';
-import { type FileRequest, getFileRequestPath, getFileRequestStatus } from './types';
+import { copyFileRequestUrl } from './actions';
+import FileRequestMenu from './FileRequestMenu';
+import { type FileRequest, getFileRequestPath } from './types';
 
 export default function FileRequestCard({
   request,
@@ -39,6 +30,7 @@ export default function FileRequestCard({
   const status = getFileRequestStatus(request, now);
   const path = getFileRequestPath(request, route);
   const canViewFiles = request.receivedFiles > 0;
+  const limit = request.closeAtBytes ?? request.maxBytes;
 
   return (
     <Card withBorder shadow='sm' style={{ cursor: canViewFiles ? 'pointer' : 'default' }}>
@@ -72,98 +64,20 @@ export default function FileRequestCard({
             </Badge>
           </Group>
 
-          <Menu withinPortal position='bottom-end' shadow='sm'>
-            <Group gap={2}>
-              <Menu.Target>
-                <ActionIcon variant='transparent' onClick={(e) => e.stopPropagation()}>
-                  <IconDots size='1rem' />
-                </ActionIcon>
-              </Menu.Target>
-            </Group>
-
-            <Menu.Dropdown>
-              {canViewFiles && (
-                <Menu.Item
-                  leftSection={<IconFiles size='1rem' />}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onViewFiles(request);
-                  }}
-                >
-                  {t('menu.viewFiles')}
-                </Menu.Item>
-              )}
-              {canViewFiles && (
-                <Menu.Item
-                  leftSection={<IconFileZip size='1rem' />}
-                  component='a'
-                  href={`/api/file-request/${request.id}/export`}
-                  target='_blank'
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {t('downloadZip')}
-                </Menu.Item>
-              )}
-              <Menu.Item
-                leftSection={<IconCopy size='1rem' />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  copyFileRequestUrl(request, route, clipboard);
-                }}
-              >
-                {t('copy')}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconExternalLink size='1rem' />}
-                component='a'
-                href={path}
-                target='_blank'
-                rel='noopener noreferrer'
-                onClick={(e) => e.stopPropagation()}
-              >
-                {t('openLink')}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconQrcode size='1rem' />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onShowQr(request);
-                }}
-              >
-                {t('qrCode')}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={
-                  request.enabled ? <IconPlayerPause size='1rem' /> : <IconPlayerPlay size='1rem' />
-                }
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void toggleFileRequestEnabled(request);
-                }}
-              >
-                {t(request.enabled ? 'pause' : 'resume')}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconPencil size='1rem' />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(request);
-                }}
-              >
-                {t('common:actions.edit')}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconTrashFilled size='1rem' />}
-                color='red'
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteFileRequest(request);
-                }}
-              >
-                {t('common:actions.delete')}
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <FileRequestMenu request={request} path={path} onViewFiles={onViewFiles}>
+            <Menu.Item
+              leftSection={<IconCopy size='1rem' />}
+              onClick={() => copyFileRequestUrl(request, route, clipboard)}
+            >
+              {t('copy')}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconQrcode size='1rem' />} onClick={() => onShowQr(request)}>
+              {t('qrCode')}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconPencil size='1rem' />} onClick={() => onEdit(request)}>
+              {t('common:actions.edit')}
+            </Menu.Item>
+          </FileRequestMenu>
         </Group>
       </Card.Section>
 
@@ -181,13 +95,7 @@ export default function FileRequestCard({
           </Text>
           <Text size='xs' c='dimmed'>
             <b>{t('receivedSize')}:</b> {bytes(request.receivedBytes)}
-            {(() => {
-              const limit =
-                request.maxBytes && request.closeAtBytes
-                  ? Math.min(request.maxBytes, request.closeAtBytes)
-                  : (request.maxBytes ?? request.closeAtBytes);
-              return limit !== null ? ` / ${bytes(limit)}` : '';
-            })()}
+            {limit !== null ? ` / ${bytes(limit)}` : ''}
           </Text>
           <Text size='xs' c='dimmed'>
             <b>{t('destination')}:</b> {request.folderName ?? t('form.rootFolder')}
