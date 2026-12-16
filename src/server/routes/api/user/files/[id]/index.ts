@@ -69,7 +69,7 @@ export default typedPlugin(
           params: paramsSchema,
           body: z.object({
             favorite: z.boolean().optional(),
-            maxViews: z.number().min(0).optional(),
+            maxViews: z.number().min(0).nullish(),
             password: z.string().nullish(),
             originalName: z.string().trim().min(1).optional().transform(zValidatePath),
             type: z.string().min(1).optional(),
@@ -107,9 +107,7 @@ export default typedPlugin(
         if (req.body.type !== undefined) data.type = enforceMimetypePolicy(req.body.type).mimetype;
         if (req.body.anonymous !== undefined) data.anonymous = req.body.anonymous;
 
-        if (req.body.maxViews !== undefined) {
-          data.maxViews = req.body.maxViews;
-        }
+        if (req.body.maxViews !== undefined) data.maxViews = req.body.maxViews || null;
 
         if (req.body.password !== undefined) {
           if (req.body.password === null || req.body.password === '') {

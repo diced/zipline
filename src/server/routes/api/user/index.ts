@@ -199,7 +199,7 @@ export default typedPlugin(
         }
         if (!user) throw new ApiError(1068);
 
-        await saveSession(currentSession, user, false);
+        if (!req.headers.authorization) await saveSession(currentSession, user, false);
 
         logger.info(`${req.user.username} updated their user`, {
           updated: Object.keys(req.body),

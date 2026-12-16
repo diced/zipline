@@ -83,14 +83,14 @@ export default function EditFileDetailsModal({
 
   const handleSave = async () => {
     const data: {
-      maxViews?: number;
+      maxViews?: number | null;
       password?: string;
       originalName?: string;
       type?: string;
       name?: string;
     } = {};
 
-    if (formData.maxViews !== null) data['maxViews'] = formData.maxViews;
+    if (formData.maxViews !== (file.maxViews ?? null)) data['maxViews'] = formData.maxViews;
     if (formData.originalName !== null) data['originalName'] = formData.originalName?.trim();
     if (formData.type !== null) data['type'] = formData.type?.trim();
     if (formData.name !== file.name) data['name'] = formData.name.trim();
