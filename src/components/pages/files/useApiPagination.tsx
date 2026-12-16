@@ -1,4 +1,5 @@
 import type { Response } from '@/lib/api/response';
+import { parseAsInteger, useQueryState } from 'nuqs';
 import useSWR from 'swr';
 
 type ApiPaginationOptions = {
@@ -83,4 +84,19 @@ export function useApiPagination<T = Response['/api/user/files']>(
     isLoading,
     mutate,
   };
+}
+
+export function useFilePagination(options: Omit<ApiPaginationOptions, 'page' | 'route'>) {
+  const [page, setPage] = useQueryState(options.favorite ? 'fpage' : 'page', parseAsInteger.withDefault(1));
+  const result = useApiPagination(
+    { ...options, page },
+    {
+      onSuccess: ({ pages }) => {
+        const lastPage = Math.max(1, pages ?? 1);
+        if (page > lastPage) setPage(lastPage);
+      },
+    },
+  );
+
+  return { ...result, page, setPage };
 }

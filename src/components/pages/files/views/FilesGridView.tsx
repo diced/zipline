@@ -19,7 +19,7 @@ import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useShallow } from 'zustand/shallow';
-import { useApiPagination } from '../useApiPagination';
+import { useFilePagination } from '../useApiPagination';
 
 const DashboardFileModal = lazy(() => import('@/components/file/DashboardFile/DashboardFileModal'));
 
@@ -27,15 +27,9 @@ const PER_PAGE_OPTIONS = [9, 12, 15, 30, 45, 60];
 
 export default function Files({ id, folderId }: { id?: string; folderId?: string }) {
   const { t } = useTranslation('files');
-  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1));
   const [perpage, setPerpage] = useQueryState('perpage', parseAsInteger.withDefault(15));
 
-  const { data, isLoading } = useApiPagination({
-    page,
-    perpage,
-    id,
-    folderId,
-  });
+  const { data, isLoading, page, setPage } = useFilePagination({ perpage, id, folderId });
 
   const from = (page - 1) * perpage + 1;
   const to = Math.min(page * perpage, data?.total ?? 0);

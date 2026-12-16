@@ -13,19 +13,15 @@ import {
 } from '@mantine/core';
 import { IconFileUpload, IconFilesOff } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
-import { useApiPagination } from '../useApiPagination';
+import { useFilePagination } from '../useApiPagination';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parseAsInteger, useQueryState } from 'nuqs';
 
 const DashboardFile = lazy(() => import('@/components/file/DashboardFile'));
 
 export default function FavoriteFiles() {
   const { t } = useTranslation('files');
-  const [page, setPage] = useQueryState('fpage', parseAsInteger.withDefault(1));
-
-  const { data, isLoading } = useApiPagination({
-    page,
+  const { data, isLoading, page, setPage } = useFilePagination({
     favorite: true,
     filter: 'dashboard',
   });
