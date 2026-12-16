@@ -494,6 +494,14 @@ export const schema = configSchema.superRefine((config, ctx) => {
       path: ['files', 'defaultExpiration'],
     });
 
+  if (config.files.route !== '/' && config.files.route === config.urls.route) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'filesRoute and urlsRoute cannot match unless both are /',
+      path: ['files', 'route'],
+    });
+  }
+
   if (config.fileRequests.route === config.files.route || config.fileRequests.route === config.urls.route) {
     ctx.addIssue({
       code: 'custom',
