@@ -97,7 +97,7 @@ export default function FileViewer({
 
   const [goPrev, goNext, hasPrev, hasNext] = useFileNavStore(
     useShallow((state) => {
-      if (!state.current) return [state.goPrev, state.goNext, false, false];
+      if (!state.current || editFileOpen) return [state.goPrev, state.goNext, false, false];
 
       const idx = state.ids.indexOf(state.current);
       return [state.goPrev, state.goNext, idx > 0, idx >= 0 && idx < state.ids.length - 1];

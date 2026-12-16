@@ -74,7 +74,7 @@ export default function FileModal({
 
   const [goPrev, goNext, hasPrev, hasNext] = useFileNavStore(
     useShallow((state) => {
-      if (!state.current) {
+      if (!state.current || editFileOpen) {
         return [state.goPrev, state.goNext, false, false];
       }
 
