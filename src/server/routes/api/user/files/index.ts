@@ -11,7 +11,7 @@ import {
 } from '@/lib/db/models/file';
 import { getFolderWithOwner } from '@/lib/db/models/folder';
 import { getUserIdentity } from '@/lib/db/models/user';
-import { files, tags } from '@/lib/db/schema';
+import { files, filesToTags, tags } from '@/lib/db/schema';
 import { containsText } from '@/lib/db/utils';
 import { canInteract, canManage } from '@/lib/role';
 import { paginationQs } from '@/lib/validation';
@@ -131,16 +131,19 @@ export default typedPlugin(
             fileRequestId ? eq(file.fileRequestId, fileRequestId) : undefined,
             isCompleteFile(file, user.id),
             searchQuery && searchField !== 'tags' ? containsText(file[searchField], searchQuery) : undefined,
+            ...tagIds.map((id) =>
+              inArray(
+                file.id,
+                db.select({ id: filesToTags.fileId }).from(filesToTags).where(eq(filesToTags.tagId, id)),
+              ),
+            ),
           )!;
 
         const fileRows = await db.query.files.findMany({
           columns: fileColumns,
           extras: searchQuery ? undefined : filePasswordExtra,
-          where: {
-            RAW: fileFilter,
-            AND: tagIds.map((id) => ({ tags: { id } })),
-          },
-          orderBy: (file, { asc, desc }) => (order === 'asc' ? asc(file[sortBy]) : desc(file[sortBy])),
+          where: { RAW: fileFilter },
+          orderBy: { [sortBy]: order, id: order },
           offset: (page - 1) * perpage,
           limit: perpage,
           with: fileRelations,

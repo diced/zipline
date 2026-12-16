@@ -85,7 +85,7 @@ export default typedPlugin(
           columns: fileColumns,
           extras: filePasswordExtra,
           where: { RAW: fileFilter },
-          orderBy: (file, { asc, desc }) => (order === 'asc' ? asc(file[sortBy]) : desc(file[sortBy])),
+          orderBy: { [sortBy]: order, id: order },
           offset: ((page ?? 1) - 1) * perpage,
           limit: perpage,
           with: { thumbnail: { columns: { path: true } } },
