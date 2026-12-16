@@ -13,6 +13,7 @@ import { containsText } from '@/lib/db/utils';
 import { log } from '@/lib/logger';
 import { randomCharacters } from '@/lib/random';
 import { RESERVED_ROUTES } from '@/lib/reservedRoutes';
+import { formatRootUrl } from '@/lib/url';
 import { zStringTrimmed } from '@/lib/validation';
 import { onShorten } from '@/lib/webhooks';
 import { userMiddleware } from '@/server/middleware/user';
@@ -149,9 +150,7 @@ export default typedPlugin(
           domain = `${config.core.returnHttpsUrls ? 'https' : 'http'}://${req.headers.host}`;
         }
 
-        const responseUrl = `${domain}${
-          config.urls.route === '/' || config.urls.route === '' ? '' : `${config.urls.route}`
-        }/${url.vanity ?? url.code}`;
+        const responseUrl = `${domain}${formatRootUrl(config.urls.route, url.vanity ?? url.code)}`;
 
         logger.info(`${req.user.username} shortened a URL`, {
           from: destination,

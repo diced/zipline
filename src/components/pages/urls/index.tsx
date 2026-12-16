@@ -42,7 +42,6 @@ import {
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { mutate } from 'swr';
 import UrlGridView from './views/UrlGridView';
 import UrlTableView from './views/UrlTableView';
@@ -125,7 +124,7 @@ export default function DashboardURLs() {
         notifications.show({
           title: t('notifications.copied.title'),
           message: (
-            <Anchor component={Link} to={data?.url ?? ''} target='_blank'>
+            <Anchor href={data?.url} target='_blank'>
               {data?.url}
             </Anchor>
           ),
@@ -140,13 +139,7 @@ export default function DashboardURLs() {
         children: (
           <Group justify='space-between'>
             <Group justify='left'>
-              {data?.enabled ? (
-                <Anchor component={Link} to={data?.url ?? ''}>
-                  {data?.url}
-                </Anchor>
-              ) : (
-                <Text>{data?.url}</Text>
-              )}
+              {data?.enabled ? <Anchor href={data?.url}>{data?.url}</Anchor> : <Text>{data?.url}</Text>}
             </Group>
             <Group justify='right'>
               {data?.enabled && (
