@@ -29,7 +29,7 @@ import { onUpload } from '@/lib/webhooks';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
 import { SavedMultipartFile } from '@fastify/multipart';
-import { getColumns } from 'drizzle-orm';
+import { getColumns, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 export type ApiUploadResponse = {
@@ -291,7 +291,7 @@ export default typedPlugin(
         });
 
         const storedFiles = new Set<string>();
-        response.files = await mapConcurrent(uploads, 4, async (upload, uploadIndex) => {
+        const storeFile = async (upload: (typeof uploads)[number], uploadIndex: number) => {
           const { compressed, extension, file, removedGps } = upload;
           const fileUpload = fileUploads[uploadIndex];
 
@@ -341,19 +341,34 @@ export default typedPlugin(
           }
 
           return responseFile;
-        }).catch(async (error) => {
-          const failedIds = fileUploads.filter((file) => !storedFiles.has(file.id)).map((file) => file.id);
+        };
 
-          try {
-            await removeFiles(failedIds);
-          } catch (cleanupError) {
-            logger.error('failed to remove unsuccessful upload records', {
-              files: failedIds,
-              error: cleanupError,
-            });
-          }
-          throw error;
-        });
+        response.files = await db
+          .transaction(async (tx) => {
+            const ids = fileUploads.map((file) => file.id);
+            const reserved = await tx
+              .select({ id: files.id, name: files.name })
+              .from(files)
+              .where(inArray(files.id, ids))
+              .for('update');
+            const names = new Map(reserved.map((file) => [file.id, file.name]));
+            if (fileUploads.some((file) => names.get(file.id) !== file.name)) throw new ApiError(4000);
+
+            return mapConcurrent(uploads, 4, storeFile);
+          })
+          .catch(async (error) => {
+            const failedIds = fileUploads.filter((file) => !storedFiles.has(file.id)).map((file) => file.id);
+
+            try {
+              await removeFiles(failedIds);
+            } catch (cleanupError) {
+              logger.error('failed to remove unsuccessful upload records', {
+                files: failedIds,
+                error: cleanupError,
+              });
+            }
+            throw error;
+          });
 
         if (options.noJson)
           return res

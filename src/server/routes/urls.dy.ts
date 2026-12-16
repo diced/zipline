@@ -1,5 +1,6 @@
 import { verifyAccessToken } from '@/lib/accessToken';
 import { ApiError } from '@/lib/api/errors';
+import { atMaxViews } from '@/lib/api/fileCleanup';
 import { config } from '@/lib/config';
 import { db } from '@/lib/db';
 import { getUrl } from '@/lib/db/models/url';
@@ -38,7 +39,7 @@ export async function urlsRoute(
 
   if (url.maxViews && url.views >= url.maxViews) {
     if (config.features.deleteOnMaxViews) {
-      await db.delete(urls).where(eq(urls.id, url.id));
+      await db.delete(urls).where(and(eq(urls.id, url.id), atMaxViews(urls)));
     }
     return res.callNotFound();
   }
@@ -80,7 +81,7 @@ export async function urlsRoute(
     if (!url.maxViews) throw new ApiError(9002);
 
     if (config.features.deleteOnMaxViews) {
-      await db.delete(urls).where(eq(urls.id, url.id));
+      await db.delete(urls).where(and(eq(urls.id, url.id), atMaxViews(urls)));
 
       logger.info(`${url.code} deleted due to reaching max views`, {
         id: url.id,

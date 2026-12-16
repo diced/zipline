@@ -1,7 +1,7 @@
 import { ApiError } from '@/lib/api/errors';
+import { deleteUnclaimedFile } from '@/lib/api/fileCleanup';
 import { bytes } from '@/lib/bytes';
 import { hashPassword } from '@/lib/crypto';
-import { datasource } from '@/lib/datasource';
 import { db } from '@/lib/db';
 import { Role, type UserFilesQuota } from '@/lib/db/enums';
 import {
@@ -195,34 +195,27 @@ export default typedPlugin(
         if (!canInteract(req.user.role, user.role)) throw new ApiError(3009);
 
         if (req.body.delete) {
-          const fileEntries = await db
-            .select({ name: files.name })
-            .from(files)
-            .where(eq(files.userId, user.id));
-
-          const [filesDeleted, urlsDeleted] = await db.transaction(async (tx) => {
+          const [fileEntries, urlsDeleted] = await db.transaction(async (tx) => {
             const deletedFiles = await tx
               .delete(files)
               .where(eq(files.userId, user.id))
-              .returning({ id: files.id });
+              .returning({ name: files.name });
             const deletedUrls = await tx
               .delete(urls)
               .where(eq(urls.userId, user.id))
               .returning({ id: urls.id });
-            return [deletedFiles.length, deletedUrls.length] as const;
+            return [deletedFiles, deletedUrls.length] as const;
           });
 
           logger.debug(`preparing to delete ${fileEntries.length} files from datasource`, {
             username: user.username,
           });
 
-          for (let i = 0; i !== fileEntries.length; ++i) {
-            await datasource.delete(fileEntries[i].name);
-          }
+          for (const file of fileEntries) await deleteUnclaimedFile(file.name);
 
           logger.info(`${req.user.username} deleted another user's files & urls`, {
             username: user.username,
-            deletedFiles: filesDeleted,
+            deletedFiles: fileEntries.length,
             deletedUrls: urlsDeleted,
           });
         }

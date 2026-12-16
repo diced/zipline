@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/api/errors';
-import { datasource } from '@/lib/datasource';
+import { deleteUnclaimedFile } from '@/lib/api/fileCleanup';
 import { getFilesWithUser } from '@/lib/db/models/file';
 import {
   getParentChain,
@@ -203,9 +203,7 @@ export default typedPlugin(
             if (!result?.success) throw new ApiError(1019);
 
             if (result?.isCascade) {
-              for (const name of result.fileNames) {
-                await datasource.delete(name);
-              }
+              for (const name of result.fileNames) await deleteUnclaimedFile(name);
 
               logger.info('folder cascade deleted', { folder: folderId, files: result.fileNames.length });
               return res.send({ success: true });

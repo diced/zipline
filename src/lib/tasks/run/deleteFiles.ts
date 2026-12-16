@@ -1,41 +1,34 @@
+import { deleteStoredFile, expired } from '@/lib/api/fileCleanup';
 import { bytes } from '@/lib/bytes';
-import { datasource } from '@/lib/datasource';
 import { db } from '@/lib/db';
-import { removeFiles } from '@/lib/db/models/file';
 import { files } from '@/lib/db/schema';
-import { isThumbnail } from '@/lib/fs';
-import { and, isNotNull, lte } from 'drizzle-orm';
+import type Logger from '@/lib/logger';
+import type { SQL } from 'drizzle-orm';
 import { IntervalTask } from '..';
+
+export async function deleteMatchingFiles(logger: Logger, condition: SQL, reason: string) {
+  const candidates = await db.select({ id: files.id, name: files.name }).from(files).where(condition);
+  logger.debug(`found ${candidates.length} ${reason}`, { files: candidates.map((file) => file.name) });
+
+  const deleted = [];
+  for (const file of candidates) {
+    try {
+      const removed = await deleteStoredFile(file, condition);
+      if (removed) deleted.push(removed);
+    } catch (error) {
+      logger.error('failed to delete file from datasource', { file: file.name, error });
+    }
+  }
+
+  if (deleted.length)
+    logger.info(`deleted ${deleted.length} ${reason}`, {
+      size: bytes(deleted.reduce((total, file) => total + file.size, 0)),
+      files: deleted.map((file) => file.name),
+    });
+}
 
 export default function deleteFiles() {
   return async function (this: IntervalTask) {
-    const expiredFiles = await db
-      .select({ id: files.id, name: files.name, size: files.size })
-      .from(files)
-      .where(and(isNotNull(files.deletesAt), lte(files.deletesAt, new Date())));
-
-    this.logger.debug(`found ${expiredFiles.length} expired files`, {
-      files: expiredFiles.map((f) => f.name),
-    });
-
-    const deletedFiles: typeof expiredFiles = [];
-    for (const file of expiredFiles) {
-      try {
-        if (!isThumbnail(file.name)) await datasource.delete(file.name);
-        deletedFiles.push(file);
-      } catch {
-        this.logger.error('failed to delete file from datasource', {
-          file: file.name,
-        });
-      }
-    }
-
-    const count = await removeFiles(deletedFiles.map((f) => f.id));
-
-    if (count)
-      this.logger.info(`deleted ${count} expired files`, {
-        size: bytes(deletedFiles.reduce((acc, f) => acc + f.size, 0)),
-        files: deletedFiles.map((f) => f.name),
-      });
+    await deleteMatchingFiles(this.logger, expired(), 'expired files');
   };
 }

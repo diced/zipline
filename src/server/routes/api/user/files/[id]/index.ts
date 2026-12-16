@@ -221,10 +221,9 @@ export default typedPlugin(
           if (req.user.id !== file.user?.id && !canInteract(req.user.role, file.user?.role ?? 'USER'))
             throw new ApiError(4000);
 
-          await datasource.delete(file.name);
-
           const deleted = await removeFile(file.id, tx);
           if (!deleted) throw new ApiError(4000);
+          await datasource.delete(deleted.name);
 
           return {
             deletedFile: { ...deleted, thumbnail: file.thumbnail, tags: file.tags },

@@ -1,12 +1,12 @@
 import { verifyAccessToken } from '@/lib/accessToken';
 import { setContentSecurity } from '@/lib/api/contentSecurity';
 import { ApiError } from '@/lib/api/errors';
+import { atMaxViews, deleteStoredFile, expired } from '@/lib/api/fileCleanup';
 import { parseRange } from '@/lib/api/range';
 import { sendThumbnail } from '@/lib/api/thumbnail';
 import { config } from '@/lib/config';
 import { datasource } from '@/lib/datasource';
 import { db } from '@/lib/db';
-import { removeFile } from '@/lib/db/models/file';
 import { files } from '@/lib/db/schema';
 import { escapeLike } from '@/lib/db/utils';
 import { isThumbnail, sanitizeFilename } from '@/lib/fs';
@@ -67,8 +67,7 @@ export const rawFileHandler = async (
 
   if (file?.deletesAt && file.deletesAt <= new Date()) {
     try {
-      await datasource.delete(file.name);
-      await removeFile(file.id);
+      await deleteStoredFile(file, expired());
     } catch (e) {
       logger.error('failed to delete file on expiration', { id: file.id }).error(e as Error);
     }
@@ -99,8 +98,7 @@ export const rawFileHandler = async (
     if (!view) {
       if (config.features.deleteOnMaxViews) {
         try {
-          await datasource.delete(file.name);
-          await removeFile(file.id);
+          await deleteStoredFile(file, atMaxViews(files));
         } catch (e) {
           logger.error('failed to delete file on max views', { id: file.id }).error(e as Error);
         }
