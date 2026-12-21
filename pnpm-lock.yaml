@@ -152,9 +152,9 @@ importers:
       mantine-datatable:
         specifier: ^9.9.2
         version: 9.9.2(@mantine/core@9.9.1(@mantine/hooks@9.9.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.9.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(clsx@2.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      marked-react:
-        specifier: ^4.0.1
-        version: 4.0.1(react@19.3.1)
+      markdown-to-jsx:
+        specifier: ^9.12.0
+        version: 9.12.0(react@19.3.1)(solid-js@1.9.21)
       ms:
         specifier: ^2.1.3
         version: 2.1.3
@@ -2819,9 +2819,6 @@ packages:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
     engines: {node: ^22.13.0 || >=24.0.0}
 
-  html-entities@2.6.0:
-    resolution: {integrity: sha512-kig+rMn/QOVRvr7c86gQ8lWXq+Hkv6CbAH1hLu+RG338StTpE8Z0b44SDVaqVu7HGKf27frdmUYEs9hTUX/cLQ==}
-
   html-parse-stringify@4.0.1:
     resolution: {integrity: sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==}
 
@@ -3090,15 +3087,23 @@ packages:
       react: '>=19'
       react-dom: '>=19'
 
-  marked-react@4.0.1:
-    resolution: {integrity: sha512-K9Kcdgipz9jH4xCtddV/zqCUN1SYU0h/AV0YnAqpEj9X7vt8pq/OObesGzyHyaHfVs3z8o+haCco2mZImeqKvw==}
+  markdown-to-jsx@9.12.0:
+    resolution: {integrity: sha512-upUECuzdP44guR5v3Nbz8/i8Tbi5yWISIE+5QPJ2g5MM/Fa2xVUr3dAHLIOEhm/wQOlrUmRoelJbS10K0nLnyQ==}
+    engines: {node: '>= 18'}
     peerDependencies:
-      react: ^16.8.0 || >=17.0.0
-
-  marked@17.0.6:
-    resolution: {integrity: sha512-gB0gkNafnonOw0obSTEGZTT86IuhILt2Wfx0mWH/1Au83kybTayroZ/V6nS25mN7u8ASy+5fMhgB3XPNrOZdmA==}
-    engines: {node: '>= 20'}
-    hasBin: true
+      react: '>= 16.0.0'
+      react-native: '*'
+      solid-js: '>=1.0.0'
+      vue: '>=3.0.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      react-native:
+        optional: true
+      solid-js:
+        optional: true
+      vue:
+        optional: true
 
   mdast-util-to-hast@13.2.2:
     resolution: {integrity: sha512-l2pnmOuqs+SGLVpTVXnRLQu5v1AzvDe181404fbXzzqObVxrAnnVxapAP27pUwzLBL/ABIkgUhGlPVU7QSvIFg==}
@@ -6283,8 +6288,6 @@ snapshots:
     transitivePeerDependencies:
       - '@noble/hashes'
 
-  html-entities@2.6.0: {}
-
   html-parse-stringify@4.0.1: {}
 
   html-void-elements@3.0.0: {}
@@ -6515,13 +6518,10 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  marked-react@4.0.1(react@19.3.1):
-    dependencies:
-      html-entities: 2.6.0
-      marked: 17.0.6
+  markdown-to-jsx@9.12.0(react@19.3.1)(solid-js@1.9.21):
+    optionalDependencies:
       react: 19.3.1
-
-  marked@17.0.6: {}
+      solid-js: 1.9.21
 
   mdast-util-to-hast@13.2.2:
     dependencies:

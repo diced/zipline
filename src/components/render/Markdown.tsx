@@ -1,10 +1,19 @@
 import { Box, Paper, Typography } from '@mantine/core';
-import Marked from 'marked-react';
+import MarkdownRenderer, { type MarkdownToJSX, RuleType } from 'markdown-to-jsx/react';
 import HighlightCode from './code/HighlightCode';
 
-const components = {
-  code(value: string, language?: string) {
-    return <HighlightCode code={value} language={language ?? 'text'} />;
+const options: MarkdownToJSX.Options = {
+  forceBlock: true,
+  wrapper: null,
+  disableParsingRawHTML: true,
+  disableFrontmatter: true,
+  overrides: {
+    a: { props: { target: '_blank' } },
+    input: { props: { disabled: true } },
+  },
+  renderRule(next, node, _, state) {
+    if (node.type !== RuleType.codeBlock) return next();
+    return <HighlightCode key={state.key} code={node.text} language={node.lang || 'text'} />;
   },
 };
 
@@ -14,7 +23,7 @@ export default function Markdown({ md, unframed }: { md: string; unframed?: bool
   return (
     <Container {...(!unframed && { withBorder: true })} p='md'>
       <Typography>
-        <Marked value={md} gfm renderer={components} />
+        <MarkdownRenderer options={options}>{md}</MarkdownRenderer>
       </Typography>
     </Container>
   );
