@@ -473,7 +473,7 @@ function FileRequestForm({
               label={t('form.password')}
               description={editing ? t('form.passwordEditHelp') : t('form.passwordHelp')}
               leftSection={<IconKey size='1rem' />}
-              autoComplete='off'
+              autoComplete='new-password'
               disabled={form.values.removePassword}
               maxLength={256}
               {...form.getInputProps('password')}

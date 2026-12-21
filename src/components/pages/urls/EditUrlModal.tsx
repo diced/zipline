@@ -232,7 +232,7 @@ export default function EditUrlModal({ url, onClose }: { url: Url | null; onClos
             label={t('edit.password.label')}
             description={t('edit.password.description')}
             value={urlData.password ?? ''}
-            autoComplete='off'
+            autoComplete='new-password'
             onChange={(event) =>
               setUrlData(
                 'password',
