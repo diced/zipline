@@ -3,7 +3,6 @@ import { bytes } from '@/lib/bytes';
 import { checkOutput, COMPRESS_TYPES } from '@/lib/compress';
 import { applySettings, prepareSettings } from '@/lib/config';
 import { DATABASE_TO_PROP, type readDatabaseSettings } from '@/lib/config/read/db';
-import { safeConfig } from '@/lib/config/safe';
 import {
   schema as configSchema,
   discordContent,
@@ -32,10 +31,8 @@ import { z } from 'zod';
 type Settings = Awaited<ReturnType<typeof readDatabaseSettings>>;
 
 export type ApiServerSettingsResponse = { settings: Settings; tampered: string[] };
-export type ApiServerSettingsWebResponse = {
-  config: ReturnType<typeof safeConfig>;
-  codeMap: { ext: string; mime: string; name: string }[];
-};
+export type { ApiServerSettingsWebResponse } from './web';
+
 const jsonTransform = (value: unknown, ctx: z.RefinementCtx) => {
   if (typeof value !== 'string') return value;
   try {
