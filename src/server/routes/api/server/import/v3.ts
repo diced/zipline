@@ -1,6 +1,7 @@
 import { ApiError } from '@/lib/api/errors';
 import { createToken } from '@/lib/crypto';
 import { db } from '@/lib/db';
+import { importFiles } from '@/lib/db/models/file';
 import { createUrlId, lockUrls, urlIdentifiersExist } from '@/lib/db/models/url';
 import { files, folders, oauthProviders, urls, users } from '@/lib/db/schema';
 import { sanitizeFilename } from '@/lib/fs';
@@ -186,30 +187,14 @@ export default typedPlugin(
             continue;
           }
 
-          const [existing] = await db
-            .select({ id: files.id })
-            .from(files)
-            .where(eq(files.name, file.name))
-            .limit(1);
-
-          if (existing) {
-            logger.warn('file already exists, skipping importing', {
-              id,
-              conflict: existing.id,
-            });
-
-            continue;
-          }
-
           let sanitizedFilename = sanitizeFilename(file.name);
           if (!sanitizedFilename) {
             sanitizedFilename = randomCharacters(12);
             logger.warn('file has invalid name, using random name', { file: id, new: sanitizedFilename });
           }
 
-          const [created] = await db
-            .insert(files)
-            .values({
+          const [created] = await importFiles([
+            {
               userId: user,
               name: sanitizedFilename,
               originalName: file.original_name || null,
@@ -221,9 +206,12 @@ export default typedPlugin(
               createdAt: parseDate(file.created_at),
               favorite: file.favorite || false,
               password: file.password || null,
-            })
-            .returning({ id: files.id });
-          if (!created) throw new ApiError(9005);
+            },
+          ]);
+          if (!created) {
+            logger.warn('file name already in use, skipping import', { id, name: sanitizedFilename });
+            continue;
+          }
 
           filesImportedToId[id] = created.id;
         }

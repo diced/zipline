@@ -1,3 +1,4 @@
+import { sharesRootRoute } from '@/lib/config';
 import { db } from '@/lib/db';
 import { urls } from '@/lib/db/schema';
 import { log } from '@/lib/logger';
@@ -26,7 +27,7 @@ export async function registerRoutes(server: FastifyInstance, mode: string) {
     return res.ssr('view-url');
   });
 
-  if (config.files.route === '/' && config.urls.route === '/') {
+  if (sharesRootRoute()) {
     logger.debug('files & urls route = /, using catch-all route');
 
     server.get<{ Params: { id: string }; Querystring: { token?: string; download?: string } }>(

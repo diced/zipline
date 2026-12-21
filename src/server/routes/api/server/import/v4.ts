@@ -1,11 +1,11 @@
 import { ApiError } from '@/lib/api/errors';
 import { createToken } from '@/lib/crypto';
 import { db } from '@/lib/db';
+import { importFiles } from '@/lib/db/models/file';
 import { fileRequestIdentifierExists, findFileRequestBySlug } from '@/lib/db/models/fileRequest';
 import { createUrlId, lockUrls, urlIdentifiersExist } from '@/lib/db/models/url';
 import {
   fileRequests,
-  files,
   filesToTags,
   folders,
   invites,
@@ -432,21 +432,6 @@ export default typedPlugin(
             continue;
           }
 
-          const [existing] = await db
-            .select({ id: files.id })
-            .from(files)
-            .where(eq(files.name, file.name))
-            .limit(1);
-
-          if (existing) {
-            logger.warn('file already exists, skipping importing', {
-              id: file.id,
-              conflict: existing.id,
-            });
-
-            continue;
-          }
-
           const folderId = ownedId(importedFolders, file.folderId, userId);
           const fileRequestId =
             file.fileRequestId && requestOwners.get(file.fileRequestId) === userId
@@ -462,9 +447,8 @@ export default typedPlugin(
             });
           }
 
-          const [created] = await db
-            .insert(files)
-            .values({
+          const [created] = await importFiles([
+            {
               userId,
               name: sanitizedFilename,
               size: file.size,
@@ -483,9 +467,15 @@ export default typedPlugin(
               password: file.password ?? null,
               discordPreviewMode: file.discordPreviewMode ?? null,
               discordComponentEmbed: file.discordComponentEmbed ?? null,
-            })
-            .returning({ id: files.id });
-          if (!created) throw new ApiError(9005);
+            },
+          ]);
+          if (!created) {
+            logger.warn('file name already in use, skipping import', {
+              id: file.id,
+              name: sanitizedFilename,
+            });
+            continue;
+          }
 
           importedFiles[file.id] = { id: created.id, userId };
         }

@@ -1,6 +1,7 @@
 import { bytes } from '@/lib/bytes';
-import { config, reloadSettings } from '@/lib/config';
+import { config, reloadSettings, sharesRootRoute } from '@/lib/config';
 import { db } from '@/lib/db';
+import { importFiles } from '@/lib/db/models/file';
 import { getOwnedFolder } from '@/lib/db/models/folder';
 import { files, users } from '@/lib/db/schema';
 import { guess } from '@/lib/mimes';
@@ -75,8 +76,11 @@ export async function importDir(
   if (!skipDb) {
     let created: { id: string }[] = [];
     if (data.length) {
-      const insertedFiles = await db.insert(files).values(data).returning({ id: files.id });
-      created = insertedFiles;
+      created =
+        sharesRootRoute() || config.files.extensionlessUrls
+          ? await importFiles(data)
+          : await db.insert(files).values(data).returning({ id: files.id });
+      if (!created.length) throw new Error('A file name is already in use. No files imported.');
     }
     console.log(`Inserted ${created.length} files into the database.`);
   }

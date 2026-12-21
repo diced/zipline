@@ -43,6 +43,10 @@ async function reloadSettings() {
   applySettings(await prepareSettings());
 }
 
+export function sharesRootRoute() {
+  return config.files.route === '/' && config.urls.route === '/';
+}
+
 config = global.__config__;
 
 export { applySettings, config, prepareSettings, reloadSettings };

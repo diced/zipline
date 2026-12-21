@@ -25,7 +25,7 @@ import { db, type DbClient } from '@/lib/db';
 import { lockFiles, type FileInsert } from '@/lib/db/models/file';
 import { tagFileRequestUploads, validateFileRequestUpload } from '@/lib/db/models/fileRequest';
 import { files, incompleteFiles } from '@/lib/db/schema';
-import { sanitizeFilename } from '@/lib/fs';
+import { getFileStem, sanitizeFilename } from '@/lib/fs';
 import { log } from '@/lib/logger';
 import { parseHeaders, UploadHeaders } from '@/lib/uploader/parseHeaders';
 import { formatRootUrl } from '@/lib/url';
@@ -232,7 +232,7 @@ export default typedPlugin(
 
           const urlPath =
             options.extensionless && config.files.extensionlessUrls && extension
-              ? fileUpload.name.slice(0, -extension.length)
+              ? getFileStem(fileUpload.name)
               : fileUpload.name;
 
           const responseUrl = `${domain}${formatRootUrl(config.files.route, urlPath)}`;

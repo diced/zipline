@@ -1,9 +1,9 @@
-import { config } from '@/lib/config';
+import { config, sharesRootRoute } from '@/lib/config';
 import { db, type DbClient } from '@/lib/db';
-import { files, incompleteFiles } from '@/lib/db/schema';
-import { isThumbnail } from '@/lib/fs';
+import { files, incompleteFiles, urls } from '@/lib/db/schema';
+import { getFileStem, isThumbnail } from '@/lib/fs';
 import { formatRootUrl } from '@/lib/url';
-import { and, eq, getColumns, inArray, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
+import { and, eq, getColumns, inArray, isNotNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-orm/zod';
 import { z } from 'zod';
 import { tagColumns, tagSchema } from './tag';
@@ -45,6 +45,43 @@ export function isCompleteFile(file: typeof files, userId: string) {
 
 export async function lockFiles(client: DbClient) {
   await client.execute(sql`lock table ${files} in share row exclusive mode`);
+}
+
+export async function filePathsExist(paths: string[], client: DbClient, excludeId?: string) {
+  const stems = config.files.extensionlessUrls ? paths.filter((path) => !path.includes('.')) : [];
+  const match = or(
+    inArray(files.name, paths),
+    stems.length ? inArray(sql`split_part(${files.name}, '.', 1)`, stems) : undefined,
+  );
+  const [file] = await client
+    .select({ id: files.id })
+    .from(files)
+    .where(and(match, excludeId ? ne(files.id, excludeId) : undefined))
+    .limit(1);
+  return !!file;
+}
+
+export async function fileNamesExist(names: string[], client: DbClient, excludeId?: string) {
+  const stems = config.files.extensionlessUrls ? names.map(getFileStem) : names;
+  if (new Set(stems).size !== names.length || (await filePathsExist(stems, client, excludeId))) return true;
+  if (!sharesRootRoute()) return false;
+
+  const paths = config.files.extensionlessUrls ? [...names, ...stems] : names;
+  const [url] = await client
+    .select({ id: urls.id })
+    .from(urls)
+    .where(or(inArray(urls.code, paths), inArray(urls.vanity, paths)))
+    .limit(1);
+  return !!url;
+}
+
+export async function importFiles(data: FileInsert[]) {
+  const names = data.map((file) => file.name);
+  return db.transaction(async (tx) => {
+    await lockFiles(tx);
+    if (await fileNamesExist(names, tx)) return [];
+    return tx.insert(files).values(data).returning({ id: files.id });
+  });
 }
 
 export async function getFile(identifier: string, client: DbClient = db) {

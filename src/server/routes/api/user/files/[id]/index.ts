@@ -7,6 +7,7 @@ import { db } from '@/lib/db';
 import {
   File,
   fileColumns,
+  fileNamesExist,
   fileRelations,
   fileSchema,
   getFile,
@@ -21,7 +22,7 @@ import { zValidatePath } from '@/lib/validation';
 import { userMiddleware } from '@/server/middleware/user';
 import typedPlugin from '@/server/typedPlugin';
 import z from 'zod';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 export type ApiUserFilesIdResponse = File;
 
@@ -137,12 +138,7 @@ export default typedPlugin(
             currentName = current.name;
 
             if (req.body.name !== currentName) {
-              const [existing] = await tx
-                .select({ id: files.id })
-                .from(files)
-                .where(and(eq(files.name, req.body.name), ne(files.id, file.id)))
-                .limit(1);
-              if (existing) throw new ApiError(1014);
+              if (await fileNamesExist([req.body.name], tx, file.id)) throw new ApiError(1014);
 
               data.name = req.body.name;
             }

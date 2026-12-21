@@ -18,7 +18,7 @@ import { db } from '@/lib/db';
 import { lockFiles, removeFiles } from '@/lib/db/models/file';
 import { tagFileRequestUploads, validateFileRequestUpload } from '@/lib/db/models/fileRequest';
 import { files } from '@/lib/db/schema';
-import { sanitizeFilename } from '@/lib/fs';
+import { getFileStem, sanitizeFilename } from '@/lib/fs';
 import { removeGps } from '@/lib/gps';
 import { log } from '@/lib/logger';
 import { mapConcurrent } from '@/lib/mapConcurrent';
@@ -306,7 +306,7 @@ export default typedPlugin(
 
           const urlPath =
             options.extensionless && config.files.extensionlessUrls && extension
-              ? fileUpload.name.slice(0, -extension.length)
+              ? getFileStem(fileUpload.name)
               : fileUpload.name;
 
           const responseUrl = `${domain}${formatRootUrl(config.files.route, urlPath)}`;

@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import dayjs from 'dayjs';
 import { config } from '../config';
 import { Config } from '../config/validate';
-import { getExtension, sanitizeFilename } from '../fs';
+import { getExtension, getFileStem, sanitizeFilename } from '../fs';
 import { randomCharacters } from '../random';
 import { randomWords } from './randomWords';
 
@@ -14,8 +14,12 @@ export function formatFileName(
   switch (nameFormat) {
     case 'random':
       return randomCharacters(config.files.length);
-    case 'date':
-      return dayjs().format(config.files.defaultDateFormat) + (dateIncrement ? `-${dateIncrement}` : '');
+    case 'date': {
+      const date = dayjs().format(config.files.defaultDateFormat);
+      if (!dateIncrement) return date;
+      const stem = config.files.extensionlessUrls ? getFileStem(date) : date;
+      return `${stem}-${dateIncrement}${date.slice(stem.length)}`;
+    }
     case 'uuid':
       return randomUUID({ disableEntropyCache: true });
     case 'name':

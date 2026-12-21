@@ -38,6 +38,10 @@ export function getExtension(filename: string, override?: string) {
   return doubleExtension ? filename.slice(-doubleExtension.length) : extname(filename);
 }
 
+export function getFileStem(name: string) {
+  return name.split('.', 1)[0] || name;
+}
+
 export function isThumbnail(name: string): boolean {
   return name.toLowerCase().startsWith('.thumbnail');
 }
