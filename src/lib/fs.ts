@@ -19,6 +19,12 @@ const commonDoubleExts = [
   // feel free to PR more
 ];
 
+export function isFsError(error: unknown, ...codes: string[]): boolean {
+  return (
+    error instanceof Error && 'code' in error && typeof error.code === 'string' && codes.includes(error.code)
+  );
+}
+
 export async function exists(path: PathLike): Promise<boolean> {
   try {
     await access(path);

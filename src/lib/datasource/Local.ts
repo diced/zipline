@@ -1,12 +1,25 @@
-import { createReadStream, openSync } from 'fs';
-import { copyFile, readdir, rename, rm, stat, writeFile } from 'fs/promises';
+import { constants, createReadStream, openSync } from 'fs';
+import { copyFile, link, lstat, readdir, rename, rm, stat, unlink, writeFile } from 'fs/promises';
 import { resolve, sep } from 'path';
 import { Readable } from 'stream';
 import { Datasource, ListOptions, PutOptions } from './Datasource';
+import { exists, isFsError } from '../fs';
 import { log } from '../logger';
 
-function isFsError(error: unknown, code: string): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
+async function moveFile(from: string, to: string) {
+  try {
+    await link(from, to);
+  } catch (error) {
+    if (!isFsError(error, 'EXDEV', 'EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS')) throw error;
+    await copyFile(from, to, constants.COPYFILE_EXCL);
+  }
+
+  try {
+    await unlink(from);
+  } catch (error) {
+    await unlink(to);
+    throw error;
+  }
 }
 
 export class LocalDatasource extends Datasource {
@@ -26,6 +39,11 @@ export class LocalDatasource extends Datasource {
     return resolved;
   }
 
+  public async exists(file: string): Promise<boolean> {
+    const path = this.resolvePath(file);
+    return path ? exists(path) : false;
+  }
+
   public get(file: string): Readable | null {
     const path = this.resolvePath(file);
     if (!path) return null;
@@ -42,25 +60,9 @@ export class LocalDatasource extends Datasource {
     const path = this.resolvePath(file);
     if (!path) throw new Error('Invalid path provided');
 
-    // handles path-based writes without duplicating bytes when the source can be consumed
-    if (typeof data === 'string') {
-      if (!noDelete) {
-        try {
-          await rename(data, path);
-          return;
-        } catch (e) {
-          if (!isFsError(e, 'EXDEV')) throw e;
-        }
-      }
-
-      await copyFile(data, path);
-
-      if (!noDelete) await rm(data);
-
-      return;
-    }
-
-    return writeFile(path, data);
+    if (typeof data !== 'string') return writeFile(path, data, { flag: 'wx' });
+    if (noDelete) return copyFile(data, path, constants.COPYFILE_EXCL);
+    return moveFile(data, path);
   }
 
   public async delete(file: string | string[]): Promise<void> {
@@ -116,7 +118,15 @@ export class LocalDatasource extends Datasource {
     const toPath = this.resolvePath(to);
     if (!fromPath || !toPath) throw new Error('Invalid path provided');
 
-    return rename(fromPath, toPath);
+    try {
+      await moveFile(fromPath, toPath);
+    } catch (error) {
+      if (!isFsError(error, 'EEXIST')) throw error;
+      const source = await lstat(fromPath, { bigint: true });
+      const target = await lstat(toPath, { bigint: true });
+      if (source.dev !== target.dev || source.ino !== target.ino) throw error;
+      await rename(fromPath, toPath);
+    }
   }
 
   public async list(options: ListOptions = { prefix: '' }): Promise<string[]> {

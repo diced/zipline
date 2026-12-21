@@ -1,3 +1,5 @@
+import { datasource } from '@/lib/datasource';
+import { LocalDatasource } from '@/lib/datasource/Local';
 import { db, type DbClient } from '@/lib/db';
 import { files, users } from '@/lib/db/schema';
 import { fileNamesExist } from '@/lib/db/models/file';
@@ -135,6 +137,11 @@ export function getDomain(
   return base + (hostDomain ?? 'localhost');
 }
 
+async function fileNameInUse(name: string, client: DbClient) {
+  if (await fileNamesExist([name], client)) return true;
+  return datasource instanceof LocalDatasource && datasource.exists(name);
+}
+
 export async function getFilename(
   format: Config['files']['defaultFormat'],
   originalName: string,
@@ -149,7 +156,7 @@ export async function getFilename(
 
     let dateIncrement = 1;
 
-    while (await fileNamesExist([`${fileName}${extension}`], client)) {
+    while (await fileNameInUse(`${fileName}${extension}`, client)) {
       if (override || format === 'name') throw 'file with the same name already exists';
 
       fileName = formatFileName(format, originalName, dateIncrement++);

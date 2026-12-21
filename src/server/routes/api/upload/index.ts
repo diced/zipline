@@ -18,7 +18,7 @@ import { db } from '@/lib/db';
 import { lockFiles, removeFiles } from '@/lib/db/models/file';
 import { tagFileRequestUploads, validateFileRequestUpload } from '@/lib/db/models/fileRequest';
 import { files } from '@/lib/db/schema';
-import { getFileStem, sanitizeFilename } from '@/lib/fs';
+import { getFileStem, isFsError, sanitizeFilename } from '@/lib/fs';
 import { removeGps } from '@/lib/gps';
 import { log } from '@/lib/logger';
 import { mapConcurrent } from '@/lib/mapConcurrent';
@@ -367,6 +367,7 @@ export default typedPlugin(
                 error: cleanupError,
               });
             }
+            if (isFsError(error, 'EEXIST')) throw new ApiError(1014);
             throw error;
           });
 

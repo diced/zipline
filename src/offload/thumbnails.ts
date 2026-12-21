@@ -121,10 +121,10 @@ async function generate(files: ThumbnailSource[]) {
       const thumbnail = await genThumbnail(tmpFile, thumbnailTmpFile);
       if (thumbnail.length === 0) continue;
 
-      removeThumbnail = true;
       await datasource.put(thumbnailPath, thumbnail, {
         mimetype: formatMimes[config.features.thumbnails.format],
       });
+      removeThumbnail = true;
 
       parentPort!.postMessage({
         type: 'generated',

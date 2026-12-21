@@ -4,8 +4,9 @@ import { db } from '@/lib/db';
 import { importFiles } from '@/lib/db/models/file';
 import { getOwnedFolder } from '@/lib/db/models/folder';
 import { files, users } from '@/lib/db/schema';
+import { isFsError } from '@/lib/fs';
 import { guess } from '@/lib/mimes';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { statSync } from 'fs';
 import { mkdir, readdir } from 'fs/promises';
 import { join, parse, resolve } from 'path';
@@ -73,8 +74,8 @@ export async function importDir(
     });
   }
 
+  let created: { id: string }[] = [];
   if (!skipDb) {
-    let created: { id: string }[] = [];
     if (data.length) {
       created =
         sharesRootRoute() || config.files.extensionlessUrls
@@ -105,10 +106,18 @@ export async function importDir(
 
     const start = process.hrtime();
 
-    await datasource.put(data[i].name, join(fullPath, filenames[i]), {
-      mimetype: data[i].type ?? 'application/octet-stream',
-      noDelete: true,
-    });
+    try {
+      await datasource.put(data[i].name, join(fullPath, filenames[i]), {
+        mimetype: data[i].type ?? 'application/octet-stream',
+        noDelete: true,
+      });
+    } catch (error) {
+      if (created.length && isFsError(error, 'EEXIST')) {
+        const ids = created.map((file) => file.id);
+        await db.delete(files).where(and(inArray(files.id, ids), inArray(files.name, filenames.slice(i))));
+      }
+      throw error;
+    }
 
     const diff = process.hrtime(start);
 

@@ -242,6 +242,7 @@ export async function runPartialUpload(
   },
 ) {
   let identifier: string | undefined;
+  let stored = false;
   try {
     const claim = getClaimedPartial(req);
     const { cache } = claim;
@@ -284,6 +285,7 @@ export async function runPartialUpload(
         if (!reserved) throw new Error('Partial upload file was removed or renamed');
 
         await datasource.put(file.name, temporaryPath, { mimetype: file.type, partSize });
+        stored = true;
 
         const [updated] = await tx
           .update(files)
@@ -332,7 +334,7 @@ export async function runPartialUpload(
           .limit(1);
         if (reserved?.name === file.name) {
           try {
-            await datasource.delete(file.name);
+            if (stored) await datasource.delete(file.name);
             await removeFile(file.id, tx);
           } catch (error) {
             logger.error('failed to remove unsuccessful partial upload', { id: file.id, error });

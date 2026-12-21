@@ -16,6 +16,7 @@ import {
   type FileUpdate,
 } from '@/lib/db/models/file';
 import { files, filesToTags, tags } from '@/lib/db/schema';
+import { isFsError } from '@/lib/fs';
 import { log } from '@/lib/logger';
 import { canInteract } from '@/lib/role';
 import { zValidatePath } from '@/lib/validation';
@@ -174,6 +175,7 @@ export default typedPlugin(
             try {
               await datasource.rename(currentName, data.name);
             } catch (error) {
+              if (isFsError(error, 'EEXIST')) throw new ApiError(1014);
               logger.error('Failed to rename file in datasource', { error });
               throw new ApiError(6002);
             }
