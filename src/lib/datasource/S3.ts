@@ -185,7 +185,7 @@ export class S3Datasource extends Datasource {
               Body: stream ?? data,
               ...(options.mimetype ? { ContentType: options.mimetype } : {}),
             },
-            partSize: options.partSize,
+            partSize: (options.partSize ?? 0) >= 5 * 1024 * 1024 ? options.partSize : undefined,
             leavePartsOnError: true,
           });
 
