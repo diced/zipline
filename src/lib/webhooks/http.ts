@@ -1,8 +1,13 @@
 import { Config } from '../config/validate';
+import type { User } from '../db/models/user';
 import { log } from '../logger';
 import { onUpload as discordOnUpload, onShorten as discordOnShorten } from './discord';
 
 const logger = log('webhooks').c('http');
+
+function webhookUser({ id, username, createdAt, updatedAt, role }: User) {
+  return { id, username, createdAt, updatedAt, role };
+}
 
 export async function onUpload(
   config: Config,
@@ -16,14 +21,13 @@ export async function onUpload(
     return;
   }
 
-  const { oauthProviders: _oauthProviders, passkeys: _passkeys, ...safeUser } = user;
   const { password: _password, ...safeFile } = file;
   const webhookType = useFileRequestWebhook ? 'fileRequest' : 'upload';
 
   const payload = {
     type: webhookType,
     data: {
-      user: safeUser,
+      user: webhookUser(user),
       file: safeFile,
       link,
       ...(fileRequest ? { fileRequest } : {}),
@@ -61,13 +65,12 @@ export async function onShorten(config: Config, { user, url, link }: Parameters<
     return;
   }
 
-  const { oauthProviders: _oauthProviders, passkeys: _passkeys, ...safeUser } = user;
   const { password: _password, ...safeUrl } = url;
 
   const payload = {
     type: 'shorten',
     data: {
-      user: safeUser,
+      user: webhookUser(user),
       url: safeUrl,
       link,
     },
