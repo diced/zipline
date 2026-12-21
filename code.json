@@ -339,6 +339,11 @@
     "language": "verilog"
   },
   {
+    "ext": "log",
+    "mime": "text/x-zipline-log",
+    "name": "Log"
+  },
+  {
     "name": "Plain Text",
     "mime": "text/x-zipline-plain",
     "ext": "txt"
