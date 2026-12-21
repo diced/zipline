@@ -34,9 +34,16 @@ function createDatabase(): Database {
   const directory = getPgliteDir(connectionString);
   logger.info('connecting to database');
 
-  return directory
-    ? drizzlePglite({ client: createPglite(directory), relations, logger: queryLogger() })
-    : drizzle({ connection: connectionString, relations, logger: queryLogger() });
+  if (directory) return drizzlePglite({ client: createPglite(directory), relations, logger: queryLogger() });
+
+  const database = drizzle({ connection: connectionString, relations, logger: queryLogger() });
+
+  // without a listener, an idle connection closed by postgres crashes the process
+  database.$client.on('error', (error: Error) => {
+    logger.error('lost connection to database', { error: error.message });
+  });
+
+  return database;
 }
 
 export const db: Database = new Proxy(drizzle.mock({ relations }), {
