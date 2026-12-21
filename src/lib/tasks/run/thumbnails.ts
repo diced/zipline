@@ -5,21 +5,27 @@ import { lockFiles } from '@/lib/db/models/file';
 import { files, thumbnails } from '@/lib/db/schema';
 import { isThumbnail } from '@/lib/fs';
 import { log } from '@/lib/logger';
+import { TimedCache } from '@/lib/timedCache';
 import type { ThumbnailSource, ThumbnailWorkerMessage, ThumbnailWorkerRequest } from '@/offload/thumbnails';
 import { and, eq, gt, like, notInArray } from 'drizzle-orm';
+import type { Worker } from 'worker_threads';
 import { IntervalTask, WorkerTask } from '..';
+
+const hour = 60 * 60 * 1000;
+const failures = new TimedCache<string, { attempts: number; retryAt: number }>(7 * 24 * hour);
+const pending = new WeakMap<Worker, Set<string>>();
 
 export function thumbnailWorker(id: string) {
   const logger = log('tasks').c(id);
 
-  return async function (message: ThumbnailWorkerMessage) {
-    if (message.type !== 'generated') return;
-
-    const { source, path, size } = message;
+  return async function (this: Worker, message: ThumbnailWorkerMessage) {
+    const { source } = message;
     let published = false;
     try {
+      if (message.type === 'failed') throw new Error(message.error);
       if (isThumbnail(source.name)) return;
 
+      const { path, size } = message;
       const record = await db.transaction(async (tx) => {
         await lockFiles(tx);
 
@@ -30,7 +36,8 @@ export function thumbnailWorker(id: string) {
             and(eq(files.id, source.id), eq(files.name, source.name), eq(files.updatedAt, source.updatedAt)),
           )
           .limit(1);
-        if (!file || !(await datasource.size(path))) return null;
+        if (!file) return null;
+        if (!(await datasource.size(path))) throw new Error('generated thumbnail is missing');
 
         const [record] = await tx
           .insert(thumbnails)
@@ -50,47 +57,64 @@ export function thumbnailWorker(id: string) {
       }
 
       published = true;
+      failures.delete(source.id);
       logger.info('generated thumbnail', { id: record.id, fileId: source.id, size: bytes(size) });
     } catch (error) {
-      logger.error('failed to publish thumbnail', { fileId: source.id, error });
+      const attempts = (failures.get(source.id)?.attempts ?? 0) + 1;
+      const retryAt = Date.now() + Math.min(24, 2 ** (attempts - 1)) * hour;
+      failures.set(source.id, { attempts, retryAt });
+      logger.error('failed to generate thumbnail', {
+        fileId: source.id,
+        err: error instanceof Error ? error.message : String(error),
+        attempts,
+        retryAt: new Date(retryAt),
+      });
     } finally {
-      if (!published)
-        await datasource.delete(path).catch((error) => {
-          logger.warn('failed to remove unpublished thumbnail', { path, error });
+      pending.get(this)?.delete(source.id);
+      if (!published && message.type === 'generated')
+        await datasource.delete(message.path).catch((error) => {
+          logger.warn('failed to remove unpublished thumbnail', { path: message.path, error });
         });
     }
   };
 }
 
-export function runThumbnailWorkers(workers: WorkerTask[], sources: ThumbnailSource[]) {
+export function runThumbnailWorkers(workers: WorkerTask[], sources: ThumbnailSource[], rerun = false) {
   if (!workers.length || !sources.length) return;
 
-  const batches: ThumbnailSource[][] = workers.map(() => []);
+  const batches = workers.map((task) => {
+    const worker = task.worker!;
+    const ids = pending.get(worker) ?? new Set<string>();
+    pending.set(worker, ids);
+    return { worker, ids, data: [] as ThumbnailSource[] };
+  });
   let workerIndex = 0;
   for (const file of sources) {
     if (isThumbnail(file.name) || !file.type.startsWith('video/') || file.size === 0) continue;
+    if (!rerun && (failures.get(file.id)?.retryAt ?? 0) > Date.now()) continue;
+    if (batches.some(({ ids }) => ids.has(file.id))) continue;
 
     const { id, name, type, size, updatedAt } = file;
-    batches[workerIndex].push({ id, name, type, size, updatedAt });
+    const batch = batches[workerIndex];
+    batch.ids.add(id);
+    batch.data.push({ id, name, type, size, updatedAt });
     workerIndex = (workerIndex + 1) % workers.length;
   }
 
-  for (let i = 0; i !== workers.length; ++i) {
-    if (!batches[i].length) continue;
-
-    workers[i].worker!.postMessage({
-      type: 0,
-      data: batches[i],
-    } satisfies ThumbnailWorkerRequest);
+  for (const { worker, ids, data } of batches) {
+    if (!data.length) continue;
+    try {
+      worker.postMessage({ type: 0, data } satisfies ThumbnailWorkerRequest);
+    } catch (error) {
+      for (const file of data) ids.delete(file.id);
+      log('tasks').error('failed to schedule thumbnails', { error: String(error) });
+    }
   }
 }
 
 export default function thumbnailsTask() {
   return async function (this: IntervalTask, rerun = false) {
-    const thumbnailWorkers = this.tasks.tasks.filter(
-      (x) => 'worker' in x && x.id.startsWith('thumbnail'),
-    ) as unknown as WorkerTask[];
-
+    const thumbnailWorkers = this.tasks.workersBy('thumbnail');
     if (!thumbnailWorkers.length) return;
 
     if (rerun) this.logger.debug('regenerating thumbnails for all videos');
@@ -116,6 +140,6 @@ export default function thumbnailsTask() {
 
     this.logger.debug(`found ${thumbnailNeeded.length} files that need thumbnails`);
 
-    runThumbnailWorkers(thumbnailWorkers, thumbnailNeeded);
+    runThumbnailWorkers(thumbnailWorkers, thumbnailNeeded, rerun);
   };
 }

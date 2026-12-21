@@ -1,10 +1,9 @@
 import { Config } from '@/lib/config/validate';
 import { datasource, getDatasource } from '@/lib/datasource';
 import type { files } from '@/lib/db/schema';
-import { isThumbnail } from '@/lib/fs';
+import { generateThumbnail } from '@/lib/ffmpeg';
 import { log } from '@/lib/logger';
 import { randomCharacters } from '@/lib/random';
-import ffmpeg from '@/lib/ffmpeg';
 import { createWriteStream } from 'fs';
 import { readFile, rm } from 'fs/promises';
 import { join } from 'path';
@@ -19,12 +18,9 @@ export type ThumbnailWorkerData = {
 
 export type ThumbnailSource = Pick<typeof files.$inferSelect, 'id' | 'name' | 'type' | 'size' | 'updatedAt'>;
 
-export type ThumbnailWorkerMessage = {
-  type: 'generated';
-  source: ThumbnailSource;
-  path: string;
-  size: number;
-};
+export type ThumbnailWorkerMessage =
+  | { type: 'generated'; source: ThumbnailSource; path: string; size: number }
+  | { type: 'failed'; source: ThumbnailSource; error: string };
 
 export type ThumbnailWorkerRequest = { type: 0; data: ThumbnailSource[] } | { type: 1 };
 
@@ -58,68 +54,21 @@ function name(str: string) {
   return `${str}.${config.features.thumbnails.format}`;
 }
 
-function genThumbnail(input: string, output: string): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    ffmpeg(input)
-      .videoFilters('thumbnail')
-      .frames(1)
-      .output(output)
-      .on('start', (cmd) => {
-        logger.debug('generating thumbnail', { cmd });
-      })
-      .on('error', (err, _, stderr) => {
-        if (stderr && stderr.includes('does not contain any stream')) {
-          // mismatched mimetype, for example a video/ogg (.ogg) file with no video stream since
-          // for this specific case just set the mimetype to audio/ogg
-          // the method will return an empty buffer since there is no video stream
-
-          logger.error(
-            `file ${input} does not contain any video stream, it is probably an audio file... ignoring...`,
-          );
-          resolve(Buffer.alloc(0));
-          return;
-        }
-
-        logger.error('failed to generate thumbnail', { err: err.message });
-        reject(err);
-      })
-      .on('end', () => {
-        readFile(output).then(resolve, reject);
-      })
-      .run();
-  });
-}
-
 async function generate(files: ThumbnailSource[]) {
   for (const file of files) {
-    if (isThumbnail(file.name)) continue;
-    if (!file.type.startsWith('video/')) {
-      logger.debug('received file that is not a video, skipping', { id: file.id, type: file.type });
-      continue;
-    }
-
-    if (file.size === 0) {
-      logger.debug('thumbnail with file of 0 size, skipping', {
-        id: file.id,
-      });
-      continue;
-    }
-
     const tmpFile = join(config.core.tempDirectory, `zthumbnail_${file.id}_${workerId}.tmp`);
     const thumbnailTmpFile = join(config.core.tempDirectory, name(`zthumbnail_${file.id}_${workerId}`));
     const thumbnailPath = name(`.thumbnail.${file.id}.${randomCharacters(16)}`);
     let removeThumbnail = false;
     try {
       const stream = await datasource.get(file.name);
-      if (!stream) {
-        logger.debug('could not read file from datasource, skipping', { id: file.id });
-        continue;
-      }
+      if (!stream) throw new Error('could not read file from datasource');
 
       await pipeline(stream, createWriteStream(tmpFile));
 
-      const thumbnail = await genThumbnail(tmpFile, thumbnailTmpFile);
-      if (thumbnail.length === 0) continue;
+      await generateThumbnail(tmpFile, thumbnailTmpFile);
+      const thumbnail = await readFile(thumbnailTmpFile);
+      if (!thumbnail.length) throw new Error('ffmpeg produced an empty thumbnail');
 
       await datasource.put(thumbnailPath, thumbnail, {
         mimetype: formatMimes[config.features.thumbnails.format],
@@ -131,11 +80,15 @@ async function generate(files: ThumbnailSource[]) {
         source: file,
         path: thumbnailPath,
         size: thumbnail.length,
-      });
+      } satisfies ThumbnailWorkerMessage);
 
       removeThumbnail = false;
     } catch (error) {
-      logger.error('thumbnail generation failed', { id: file.id, error });
+      parentPort!.postMessage({
+        type: 'failed',
+        source: file,
+        error: error instanceof Error ? error.message : String(error),
+      } satisfies ThumbnailWorkerMessage);
     } finally {
       if (removeThumbnail)
         await datasource.delete(thumbnailPath).catch((error) => {

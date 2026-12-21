@@ -1,7 +1,7 @@
-import { spawn } from 'child_process';
-import { EventEmitter } from 'events';
+import { execFile, type ExecException } from 'child_process';
 import { accessSync, constants, statSync } from 'fs';
 import { delimiter, join } from 'path';
+import { promisify } from 'util';
 
 let cachedFfmpeg: string | null;
 
@@ -42,96 +42,63 @@ export function findFfmpeg(): string | null {
   return cachedFfmpeg;
 }
 
-export class FfmpegCommand extends EventEmitter {
-  private input: string;
-  private videoFilterList: string[] = [];
-  private frameCount?: number;
-  private outputPath?: string;
+const run = promisify(execFile);
+const addressSpaceKiB = 1024 * 1024;
 
-  constructor(input: string) {
-    super();
-    this.input = input;
-  }
+const limitAddressSpace = `
+  limit=$(ulimit -v) || exit 1
+  if [ "$limit" = unlimited ] || [ "$limit" -gt ${addressSpaceKiB} ]; then
+    ulimit -v ${addressSpaceKiB} || exit 1
+  fi
+  exec "$@"
+`;
 
-  public on(event: 'start', listener: (command: string) => void): this;
-  public on(event: 'error', listener: (err: Error, stdout: string, stderr: string) => void): this;
-  public on(event: 'end', listener: (stdout: string, stderr: string) => void): this;
-  public on(event: string, listener: (...args: any[]) => void): this {
-    return super.on(event, listener);
-  }
+export async function generateThumbnail(input: string, output: string) {
+  const ffmpeg = findFfmpeg();
+  if (!ffmpeg) throw new Error('cannot find ffmpeg executable, set FFMPEG_PATH or add ffmpeg to your PATH');
 
-  public videoFilters(...filters: string[]): this {
-    this.videoFilterList.push(...filters);
-    return this;
-  }
+  // scale first since the thumbnail filter keeps the whole batch in memory
+  const filter = "scale=w='min(640,iw)':h='min(640,ih)':force_original_aspect_ratio=decrease,thumbnail=10";
+  const args = [
+    '-nostdin',
+    '-loglevel',
+    'error',
+    '-filter_threads',
+    '1',
+    '-threads',
+    '1',
+    '-max_pixels',
+    String(8192 * 4320),
+    '-i',
+    input,
+    '-an',
+    '-sn',
+    '-dn',
+    '-filter:v',
+    filter,
+    '-frames:v',
+    '1',
+    '-threads',
+    '1',
+    '-y',
+    output,
+  ];
 
-  public frames(count: number): this {
-    this.frameCount = count;
-    return this;
-  }
-
-  public output(path: string): this {
-    this.outputPath = path;
-    return this;
-  }
-
-  private buildArgs(): string[] {
-    const args = ['-hide_banner', '-i', this.input];
-
-    if (this.videoFilterList.length) args.push('-filter:v', this.videoFilterList.join(','));
-    if (this.frameCount !== undefined) args.push('-frames:v', String(this.frameCount));
-
-    args.push('-y', this.outputPath!);
-
-    return args;
-  }
-
-  public run(): void {
-    if (!this.outputPath) {
-      this.emit('error', new Error('no output file specified'), '', '');
-      return;
-    }
-
-    const ffmpegPath = findFfmpeg();
-    if (!ffmpegPath) {
-      this.emit(
-        'error',
-        new Error('cannot find ffmpeg executable, set FFMPEG_PATH or add ffmpeg to your PATH'),
-        '',
-        '',
-      );
-      return;
-    }
-
-    const args = this.buildArgs();
-
-    this.emit('start', [ffmpegPath, ...args].join(' '));
-
-    const proc = spawn(ffmpegPath, args, { windowsHide: true });
-
-    let stdout = '';
-    let stderr = '';
-
-    proc.stdout.on('data', (chunk) => (stdout += chunk));
-    proc.stderr.on('data', (chunk) => (stderr += chunk));
-
-    proc.on('error', (err) => {
-      this.emit('error', err, stdout, stderr);
+  const linux = process.platform === 'linux';
+  try {
+    await run(linux ? '/bin/sh' : ffmpeg, linux ? ['-c', limitAddressSpace, 'sh', ffmpeg, ...args] : args, {
+      windowsHide: true,
+      timeout: 60_000,
+      killSignal: 'SIGKILL',
+      maxBuffer: 64 * 1024,
     });
-
-    proc.on('close', (code, signal) => {
-      if (code === 0) {
-        this.emit('end', stdout, stderr);
-      } else if (signal) {
-        this.emit('error', new Error(`ffmpeg was killed with signal ${signal}`), stdout, stderr);
-      } else {
-        const lastLine = stderr.trim().split('\n').pop() ?? '';
-        this.emit('error', new Error(`ffmpeg exited with code ${code}: ${lastLine}`), stdout, stderr);
-      }
-    });
+  } catch (error) {
+    const { signal, killed, code, stderr } = error as ExecException;
+    if (killed && signal === 'SIGKILL') throw new Error('ffmpeg timed out after 60 seconds');
+    if (signal) throw new Error(`ffmpeg was killed with signal ${signal}`);
+    const details = stderr?.toString().trim();
+    if (details?.includes('does not contain any stream')) throw new Error('file has no video stream');
+    if (details) throw new Error(`ffmpeg exited with code ${code}: ${details.split('\n').pop()}`);
+    throw error;
   }
-}
-
-export default function ffmpeg(input: string): FfmpegCommand {
-  return new FfmpegCommand(input);
 }
