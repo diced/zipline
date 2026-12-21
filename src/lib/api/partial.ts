@@ -21,6 +21,7 @@ const logger = log('api').c('upload').c('partial');
 
 export const PARTIAL_TIMEOUT = 30 * 60_000;
 const MAX_PARTIALS = 4;
+const MAX_PARTIAL_WORKERS = 4;
 const { password: _password, userId: _userId, ...partialFileColumns } = getColumns(files);
 
 type PartialCache = {
@@ -40,6 +41,24 @@ type PartialCache = {
 
 const partialsCache = new Map<string, PartialCache>();
 const claimedPartials = new WeakMap<FastifyRequest, { identifier: string; cache: PartialCache }>();
+
+let runningWorkers = 0;
+const waitingWorkers: (() => void)[] = [];
+
+async function acquireWorkerSlot() {
+  if (runningWorkers < MAX_PARTIAL_WORKERS) {
+    runningWorkers++;
+    return;
+  }
+
+  await new Promise<void>((resolve) => waitingWorkers.push(resolve));
+}
+
+function releaseWorkerSlot() {
+  const next = waitingWorkers.shift();
+  if (next) next();
+  else runningWorkers--;
+}
 
 function partialActorKey(req: FastifyRequest, fileRequestId?: string) {
   return req.user ? `user:${req.user.id}` : `anonymous:file-request:${fileRequestId}:${req.ip}`;
@@ -178,7 +197,7 @@ export function createPartial(
 function activePartials(actorKey: string) {
   let count = 0;
   for (const partial of partialsCache.values()) {
-    if (partial.actorKey === actorKey && ++count >= MAX_PARTIALS) return count;
+    if (partial.actorKey === actorKey && !partial.finalized && ++count >= MAX_PARTIALS) return count;
   }
 
   return count;
@@ -254,28 +273,31 @@ export async function runPartialUpload(
     clearTimeout(cache.timeout);
     cache.timeout = undefined;
 
-    const worker = createWorker('offload/partial.js', {
-      workerData: {
-        file: { name: file.name, type: file.type },
-        directory: cache.directory,
-        identifier,
-        size: cache.total,
-        temporaryPath,
-        removeGpsMetadata: config.files.removeGpsMetadata,
-        enabled: config.chunks.enabled,
-      } satisfies PartialWorkerData,
-    });
-
-    void finish(worker, temporaryPath, partSize);
+    void finish(identifier, cache, temporaryPath, partSize);
   } catch (error) {
     await fail(error);
     await cleanup();
     throw error;
   }
 
-  async function finish(worker: Worker, temporaryPath: string, partSize: number) {
+  async function finish(identifier: string, cache: PartialCache, temporaryPath: string, partSize: number) {
+    await acquireWorkerSlot();
+
+    let worker: Worker | undefined;
     let uploaded: UploadedFile;
     try {
+      worker = createWorker('offload/partial.js', {
+        workerData: {
+          file: { name: file.name, type: file.type },
+          directory: cache.directory,
+          identifier,
+          size: cache.total,
+          temporaryPath,
+          removeGpsMetadata: config.files.removeGpsMetadata,
+          enabled: config.chunks.enabled,
+        } satisfies PartialWorkerData,
+      });
+
       const size = await waitForPartialUpload(worker, incompleteFileId);
       uploaded = await db.transaction(async (tx) => {
         await lockFiles(tx);
@@ -301,13 +323,14 @@ export async function runPartialUpload(
         return updated;
       });
     } catch (error) {
-      await worker.terminate().catch((error) => {
+      await worker?.terminate().catch((error) => {
         logger.warn('failed to stop partial upload worker', { id: file.id, error });
       });
       await fail(error);
       return;
     } finally {
       await cleanup();
+      releaseWorkerSlot();
     }
 
     try {
