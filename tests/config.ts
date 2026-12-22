@@ -55,3 +55,10 @@ test('public configuration excludes secrets and preserves public settings', () =
 
   assert.deepEqual(input, before);
 });
+
+test('public configuration exposes the default domain for dashboard links', () => {
+  const input = structuredClone(config);
+  input.core = { ...input.core, defaultDomain: 'cdn.example.com' };
+
+  assert.equal(safeConfig(input).defaultDomain, 'cdn.example.com');
+});

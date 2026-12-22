@@ -28,6 +28,7 @@ export function safeConfig(config: Config) {
       },
     },
     domains: config.domains,
+    defaultDomain: config.core.defaultDomain,
     invites: { enabled: config.invites?.enabled },
     website: {
       title: website.title,
