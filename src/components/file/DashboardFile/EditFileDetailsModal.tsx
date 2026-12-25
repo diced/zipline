@@ -183,7 +183,7 @@ export default function EditFileDetailsModal({
             label={t('edit.password.label')}
             description={t('edit.password.description')}
             value={formData.password ?? ''}
-            autoComplete='off'
+            autoComplete='new-password'
             onChange={(event) =>
               setFormData(
                 'password',

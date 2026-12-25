@@ -226,7 +226,7 @@ export default function DashboardURLs() {
             <PasswordInput
               label={t('create.password.label')}
               description={t('create.password.description')}
-              autoComplete='off'
+              autoComplete='new-password'
               leftSection={<IconKey size='1rem' />}
               {...form.getInputProps('password')}
             />
