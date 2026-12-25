@@ -1,18 +1,54 @@
 import { constants, createReadStream, openSync } from 'fs';
-import { copyFile, link, lstat, readdir, rename, rm, stat, unlink, writeFile } from 'fs/promises';
-import { resolve, sep } from 'path';
+import { copyFile, link, lstat, open, readdir, rename, rm, stat, unlink } from 'fs/promises';
+import { dirname, resolve, sep } from 'path';
 import { Readable } from 'stream';
 import { Datasource, ListOptions, PutOptions } from './Datasource';
 import { exists, isFsError } from '../fs';
 import { log } from '../logger';
 
+async function fsyncFile(path: string): Promise<void> {
+  const handle = await open(path, 'r');
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+}
+
+async function fsyncDir(dir: string): Promise<void> {
+  try {
+    const handle = await open(dir, 'r');
+    try {
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+  } catch (error) {
+    if (
+      !isFsError(error, 'EINVAL', 'EBADF', 'EPERM', 'EACCES', 'EISDIR', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS')
+    ) {
+      throw error;
+    }
+  }
+}
+
 async function moveFile(from: string, to: string) {
+  let copied = false;
+  await fsyncFile(from);
+
   try {
     await link(from, to);
   } catch (error) {
     if (!isFsError(error, 'EXDEV', 'EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS')) throw error;
     await copyFile(from, to, constants.COPYFILE_EXCL);
+    copied = true;
   }
+
+  if (copied) {
+    await fsyncFile(to);
+  }
+
+  await fsyncDir(dirname(to));
 
   try {
     await unlink(from);
@@ -60,8 +96,25 @@ export class LocalDatasource extends Datasource {
     const path = this.resolvePath(file);
     if (!path) throw new Error('Invalid path provided');
 
-    if (typeof data !== 'string') return writeFile(path, data, { flag: 'wx' });
-    if (noDelete) return copyFile(data, path, constants.COPYFILE_EXCL);
+    if (typeof data !== 'string') {
+      const handle = await open(path, 'wx');
+      try {
+        await handle.writeFile(data);
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      await fsyncDir(dirname(path));
+      return;
+    }
+
+    if (noDelete) {
+      await copyFile(data, path, constants.COPYFILE_EXCL);
+      await fsyncFile(path);
+      await fsyncDir(dirname(path));
+      return;
+    }
+
     return moveFile(data, path);
   }
 
