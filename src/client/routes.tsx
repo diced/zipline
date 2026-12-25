@@ -1,5 +1,6 @@
 import Layout from '@/components/Layout';
 import { Response as ApiResponse } from '@/lib/api/response';
+import { setServerDefaultDomain } from '@/lib/client/webDomain';
 import { isAdministrator } from '@/lib/role';
 import { createBrowserRouter, data, redirect } from 'react-router-dom';
 import DashboardErrorBoundary from './error/DashboardErrorBoundary';
@@ -20,7 +21,10 @@ export async function dashboardLoader() {
       return redirect('/auth/login');
     }
 
-    return (await res.json()) as ApiResponse['/api/server/settings/web'];
+    const settings = (await res.json()) as ApiResponse['/api/server/settings/web'];
+    setServerDefaultDomain(settings.config.defaultDomain);
+
+    return settings;
   } catch (error) {
     const message = error instanceof Error ? `: ${error.message}` : '';
     throw data(`Failed to load settings${message}`, { status: 500 });
