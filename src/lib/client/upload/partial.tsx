@@ -67,6 +67,7 @@ export async function uploadPartialFiles(
   const chunkSize = bytes(config.chunks.size);
   const totalFiles = files.length;
   const uploadedFiles: Response['/api/upload/partial']['files'] = [];
+  let networkFailed = false;
 
   try {
     for (let i = 0; i !== files.length; ++i) {
@@ -126,8 +127,12 @@ export async function uploadPartialFiles(
 
               resolve(data);
             });
-            req.addEventListener('error', () => reject(new Error(i18n.t('upload:errors.network'))));
-            req.addEventListener('abort', () => reject(new Error(i18n.t('upload:errors.network'))));
+            const onNetworkError = () => {
+              networkFailed = true;
+              reject(new Error(i18n.t('upload:errors.network')));
+            };
+            req.addEventListener('error', onNetworkError);
+            req.addEventListener('abort', onNetworkError);
 
             req.open('POST', '/api/upload/partial');
             applyUploadHeaders(req, { options, ephemeral, fileRequest });
@@ -150,8 +155,8 @@ export async function uploadPartialFiles(
           }
         }
       } catch (error) {
-        notifications.update({
-          id: 'upload-partial',
+        notifications.show({
+          id: `upload-partial-error-${i}`,
           title: i18n.t('upload:notifications.partial.error.title'),
           message: i18n.t('upload:notifications.partial.error.message', {
             name: file.name,
@@ -163,28 +168,39 @@ export async function uploadPartialFiles(
           loading: false,
         });
         setProgress({ percent: 0, remaining: 0, speed: 0 });
-        return uploadedFiles.length ? { files: uploadedFiles } : null;
+        if (networkFailed) break;
+        continue;
       }
 
-      const isLastFile = i === totalFiles - 1;
       notifications.update({
         id: 'upload-partial',
-        title: isLastFile
-          ? i18n.t('upload:notifications.partial.complete.title')
-          : i18n.t('upload:notifications.partial.offloaded.title'),
-        message: isLastFile
-          ? i18n.t('upload:notifications.partial.complete.message', { count: uploadedFiles.length })
-          : i18n.t('upload:notifications.partial.offloaded.message', {
-              name: file.name,
-              current: i + 1,
-              total: totalFiles,
-            }),
+        title: i18n.t('upload:notifications.partial.offloaded.title'),
+        message: i18n.t('upload:notifications.partial.offloaded.message', {
+          name: file.name,
+          current: i + 1,
+          total: totalFiles,
+        }),
         color: 'green',
         icon: <IconFileUpload size='1rem' />,
-        autoClose: isLastFile,
+        autoClose: false,
         loading: false,
       });
-      setProgress({ percent: isLastFile ? 100 : 0, remaining: 0, speed: 0 });
+      setProgress({ percent: 0, remaining: 0, speed: 0 });
+    }
+
+    if (uploadedFiles.length) {
+      notifications.update({
+        id: 'upload-partial',
+        title: i18n.t('upload:notifications.partial.complete.title'),
+        message: i18n.t('upload:notifications.partial.complete.message', { count: uploadedFiles.length }),
+        color: 'green',
+        icon: <IconFileUpload size='1rem' />,
+        autoClose: true,
+        loading: false,
+      });
+      setProgress({ percent: 100, remaining: 0, speed: 0 });
+    } else {
+      notifications.hide('upload-partial');
     }
 
     return uploadedFiles.length ? { files: uploadedFiles } : null;
