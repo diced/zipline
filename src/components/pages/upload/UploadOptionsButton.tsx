@@ -333,7 +333,12 @@ export default function UploadOptionsButton({
             <>
               <Combobox
                 store={combobox}
-                withinPortal={false}
+                withinPortal={true}
+                portalProps={{
+                  style: {
+                    zIndex: 100000000,
+                  },
+                }}
                 onOptionSubmit={(value) => {
                   if (value === '__root__') {
                     setFolderSearch(i18n.t('upload:options.folder.root'));
